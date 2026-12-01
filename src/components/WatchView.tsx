@@ -1,0 +1,556 @@
+import React, { useState } from 'react';
+import {
+  ThumbsUp,
+  ThumbsDown,
+  Share2,
+  Bookmark,
+  Check,
+  Bell,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ListFilter,
+  ExternalLink,
+} from 'lucide-react';
+import { Channel, CommentItem, VideoItem } from '../types/video';
+import { formatCompactCount, formatTime, formatViewsThai } from '../data/mockCatalog';
+import { VideoPlayer } from './VideoPlayer';
+import { ChannelAvatar } from './ChannelAvatar';
+import { VideoCard } from './VideoCard';
+
+interface WatchViewProps {
+  video: VideoItem;
+  channels: Record<string, Channel>;
+  allVideos: VideoItem[];
+  onSelectVideo: (video: VideoItem) => void;
+  onSelectChannel: (channelId: string) => void;
+  isSubscribed: boolean;
+  onToggleSubscribe: (channelId: string) => void;
+  likeState: 'liked' | 'disliked' | null;
+  onToggleLike: (videoId: string) => void;
+  onToggleDislike: (videoId: string) => void;
+  isSavedWatchLater: boolean;
+  onToggleWatchLater: (videoId: string) => void;
+  onAddComment: (videoId: string, text: string) => void;
+  onToggleCommentLike: (videoId: string, commentId: string) => void;
+  theaterMode: boolean;
+  onToggleTheaterMode: () => void;
+}
+
+export const WatchView: React.FC<WatchViewProps> = ({
+  video,
+  channels,
+  allVideos,
+  onSelectVideo,
+  onSelectChannel,
+  isSubscribed,
+  onToggleSubscribe,
+  likeState,
+  onToggleLike,
+  onToggleDislike,
+  isSavedWatchLater,
+  onToggleWatchLater,
+  onAddComment,
+  onToggleCommentLike,
+  theaterMode,
+  onToggleTheaterMode,
+}) => {
+  const [currentTime, setCurrentTime] = useState(0);
+  const [seekRequest, setSeekRequest] = useState<{ time: number; nonce: number } | null>(null);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [bellEnabled, setBellEnabled] = useState(true);
+  const [autoplay, setAutoplay] = useState(true);
+  const [upNextFilter, setUpNextFilter] = useState<'all' | 'channel' | 'category'>('all');
+  const [commentText, setCommentText] = useState('');
+  const [commentSort, setCommentSort] = useState<'top' | 'newest'>('top');
+
+  const channel = channels[video.channelId];
+
+  const relatedVideos = allVideos
+    .filter((v) => v.id !== video.id)
+    .filter((v) => {
+      if (upNextFilter === 'channel') return v.channelId === video.channelId;
+      if (upNextFilter === 'category') return v.category === video.category;
+      return true;
+    })
+    .slice(0, 24);
+
+  const handleSeekTo = (time: number) => {
+    setSeekRequest({ time, nonce: Date.now() });
+  };
+
+  const handleEnded = () => {
+    if (!video.youtubeVideoId && autoplay && relatedVideos.length > 0) {
+      setCurrentTime(0);
+      onSelectVideo(relatedVideos[0]);
+    }
+  };
+
+  const handleSubmitComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = commentText.trim();
+    if (!trimmed) return;
+    onAddComment(video.id, trimmed);
+    setCommentText('');
+  };
+
+  const sortedComments: CommentItem[] = [...video.comments].sort((a, b) =>
+    commentSort === 'top' ? b.likes - a.likes : 0
+  );
+
+  const displayedLikes = video.likesCount + (likeState === 'liked' ? 1 : 0);
+
+  const playerElement = (
+    <VideoPlayer
+      video={video}
+      currentTime={currentTime}
+      onTimeUpdate={setCurrentTime}
+      seekRequest={seekRequest}
+      onEnded={handleEnded}
+      onNextVideo={
+        relatedVideos.length > 0
+          ? () => {
+              setCurrentTime(0);
+              onSelectVideo(relatedVideos[0]);
+            }
+          : undefined
+      }
+      theaterMode={theaterMode}
+      onToggleTheaterMode={onToggleTheaterMode}
+    />
+  );
+
+  const metadataAndComments = (
+    <div className="min-w-0">
+      <h1 className="mt-3.5 text-lg sm:text-xl font-bold leading-snug text-zinc-900 dark:text-white text-balance">
+        {video.title}
+      </h1>
+
+      {/* Channel + Actions Bar */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectChannel(channel.id)}
+            className="shrink-0 cursor-pointer rounded-full"
+          >
+            <ChannelAvatar channel={channel} size="lg" />
+          </button>
+
+          <div className="min-w-0 mr-2">
+            <button
+              type="button"
+              onClick={() => onSelectChannel(channel.id)}
+              className="flex items-center gap-1 text-[15px] font-semibold text-zinc-900 dark:text-white hover:underline cursor-pointer"
+            >
+              <span className="truncate">{channel.name}</span>
+              {channel.verified && (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+              )}
+            </button>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
+              {channel.isSyncedFromYouTube
+                ? `${channel.handle} · ซิงค์จาก YouTube`
+                : `ผู้ติดตาม ${formatCompactCount(channel.subscribersCount + (isSubscribed ? 1 : 0))} คน`}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {channel.isSyncedFromYouTube && channel.youtubeChannelId ? (
+              <a
+                href={`https://www.youtube.com/channel/${channel.youtubeChannelId}?sub_confirmation=1`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-9 px-4 rounded-full text-sm font-semibold bg-[#FF0033] hover:bg-red-700 text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <span>ติดตามบน YouTube</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onToggleSubscribe(channel.id)}
+                className={`h-9 px-4 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  isSubscribed
+                    ? 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white'
+                    : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900'
+                }`}
+              >
+                {isSubscribed ? 'ติดตามแล้ว' : 'ติดตาม'}
+              </button>
+            )}
+            {isSubscribed && !channel.isSyncedFromYouTube && (
+              <button
+                type="button"
+                onClick={() => setBellEnabled((b) => !b)}
+                aria-label="การแจ้งเตือนช่อง"
+                title={bellEnabled ? 'รับการแจ้งเตือน' : 'ปิดเสียงแจ้งเตือน'}
+                className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer"
+              >
+                <Bell className={`w-4 h-4 ${bellEnabled ? 'fill-current' : 'opacity-50'}`} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {video.youtubeVideoId && (
+            <a
+              href={`https://www.youtube.com/watch?v=${video.youtubeVideoId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <span>กดไลก์ / คอมเมนต์บน YouTube</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+
+          <div className="flex items-center h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => onToggleLike(video.id)}
+              className={`h-full px-3.5 flex items-center gap-1.5 text-sm font-medium transition-colors cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700 ${
+                likeState === 'liked' ? 'text-[#FF0033] dark:text-[#FF4E45]' : ''
+              }`}
+            >
+              <ThumbsUp className={`w-4 h-4 ${likeState === 'liked' ? 'fill-current' : ''}`} />
+              <span className="tabular-nums">{formatCompactCount(displayedLikes)}</span>
+            </button>
+            <div className="w-px h-5 bg-zinc-300 dark:bg-zinc-700" />
+            <button
+              type="button"
+              onClick={() => onToggleDislike(video.id)}
+              aria-label="ไม่ชอบ"
+              className={`h-full px-3 flex items-center justify-center transition-colors cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700 ${
+                likeState === 'disliked' ? 'text-blue-600 dark:text-blue-400' : ''
+              }`}
+            >
+              <ThumbsDown className={`w-4 h-4 ${likeState === 'disliked' ? 'fill-current' : ''}`} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const shareUrl = video.youtubeVideoId
+                ? `https://www.youtube.com/watch?v=${video.youtubeVideoId}`
+                : window.location.href;
+              navigator.clipboard?.writeText(shareUrl);
+              setCopiedShare(true);
+              setTimeout(() => setCopiedShare(false), 1800);
+            }}
+            className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {copiedShare ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-500" />
+                <span>คัดลอกลิงก์แล้ว</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4" />
+                <span>แชร์</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleWatchLater(video.id)}
+            className={`h-9 px-3.5 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              isSavedWatchLater
+                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+            }`}
+          >
+            {isSavedWatchLater ? (
+              <>
+                <Check className="w-4 h-4" />
+                <span>บันทึกแล้ว</span>
+              </>
+            ) : (
+              <>
+                <Bookmark className="w-4 h-4" />
+                <span>บันทึก</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {video.youtubeVideoId && (
+        <p className="mt-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+          เล่นผ่านเครื่องเล่นทางการของ YouTube · ยอดรับชมและเวลาดูจากผู้เล่นนี้จะถูกนับเข้าช่องต้นฉบับบน YouTube โดยตรง
+        </p>
+      )}
+
+      {/* Expandable Description & Chapters */}
+      <div className="mt-4 rounded-xl bg-zinc-100 dark:bg-[#272727]/80 p-3.5 text-sm">
+        <div className="flex flex-wrap items-center gap-2 font-semibold text-zinc-900 dark:text-white tabular-nums">
+          <span>{video.viewsText || formatViewsThai(video.viewsCount)}</span>
+          {video.publishedDate && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{video.publishedDate}</span>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <span className="text-zinc-600 dark:text-zinc-300 font-normal">{video.category}</span>
+        </div>
+
+        <p
+          className={`mt-2 text-zinc-800 dark:text-zinc-200 leading-relaxed ${
+            descExpanded ? '' : 'line-clamp-2'
+          }`}
+        >
+          {video.description}
+        </p>
+
+        {descExpanded && video.chapters.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-zinc-200 dark:border-zinc-700">
+            <h4 className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-2">
+              ช่วงเวลาสำคัญ (Chapters)
+            </h4>
+            <div className="space-y-1.5">
+              {video.chapters.map((ch) => (
+                <button
+                  key={ch.timeSeconds}
+                  type="button"
+                  onClick={() => handleSeekTo(ch.timeSeconds)}
+                  className="w-full flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60 text-left transition-colors cursor-pointer"
+                >
+                  <span className="font-mono text-xs text-blue-600 dark:text-blue-400 tabular-nums shrink-0">
+                    {formatTime(ch.timeSeconds)}
+                  </span>
+                  <span className="text-sm text-zinc-900 dark:text-zinc-100">{ch.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setDescExpanded((e) => !e)}
+          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 dark:text-white hover:underline cursor-pointer"
+        >
+          {descExpanded ? (
+            <>
+              <span>แสดงน้อยลง</span>
+              <ChevronUp className="w-3.5 h-3.5" />
+            </>
+          ) : (
+            <>
+              <span>เพิ่มเติม</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Comments Section */}
+      <section className="mt-6">
+        <div className="flex items-center gap-6 mb-5">
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
+            ความคิดเห็น {video.comments.length} รายการ
+          </h2>
+          <button
+            type="button"
+            onClick={() => setCommentSort((s) => (s === 'top' ? 'newest' : 'top'))}
+            className="flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+          >
+            <ListFilter className="w-4 h-4" />
+            <span>เรียงตาม: {commentSort === 'top' ? 'ยอดนิยม' : 'ใหม่ล่าสุด'}</span>
+          </button>
+        </div>
+
+        {/* Add Comment Form */}
+        <form onSubmit={handleSubmitComment} className="flex gap-3 items-start mb-6">
+          <div className="w-9 h-9 rounded-full bg-[#FF0033] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+            คุณ
+          </div>
+          <div className="flex-1 min-w-0">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="เพิ่มความคิดเห็น..."
+              className="w-full pb-1.5 bg-transparent border-b border-zinc-300 dark:border-zinc-700 focus:border-zinc-900 dark:focus:border-white text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
+            />
+            {commentText.trim().length > 0 && (
+              <div className="mt-2.5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCommentText('')}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                >
+                  ส่งความคิดเห็น
+                </button>
+              </div>
+            )}
+          </div>
+        </form>
+
+        {/* Comments List */}
+        {sortedComments.length === 0 ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 py-4">
+            ยังไม่มีความคิดเห็น เป็นคนแรกที่แสดงความคิดเห็นเลย
+          </p>
+        ) : (
+          <div className="space-y-5">
+            {sortedComments.map((comment) => (
+              <div key={comment.id} className="flex gap-3 items-start">
+                <div
+                  className="w-9 h-9 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: comment.authorColor }}
+                >
+                  {comment.authorInitials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-zinc-900 dark:text-white">
+                      {comment.author}
+                    </span>
+                    <span className="text-zinc-500 dark:text-zinc-400">{comment.timeAgo}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                    {comment.text}
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onToggleCommentLike(video.id, comment.id)}
+                      className={`flex items-center gap-1 text-xs cursor-pointer ${
+                        comment.liked
+                          ? 'text-[#FF0033] font-semibold'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <ThumbsUp className={`w-3.5 h-3.5 ${comment.liked ? 'fill-current' : ''}`} />
+                      <span className="tabular-nums">{comment.likes}</span>
+                    </button>
+                  </div>
+
+                  {comment.replies && comment.replies.length > 0 && (
+                    <div className="mt-3 pl-3 space-y-3 border-t border-zinc-200/70 dark:border-zinc-800 pt-3">
+                      {comment.replies.map((reply) => (
+                        <div key={reply.id} className="flex gap-2.5 items-start">
+                          <div
+                            className="w-6 h-6 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: reply.authorColor }}
+                          >
+                            {reply.authorInitials}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="font-semibold text-zinc-900 dark:text-white">
+                                {reply.author}
+                              </span>
+                              <span className="text-zinc-500 dark:text-zinc-400">
+                                {reply.timeAgo}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-sm text-zinc-800 dark:text-zinc-200">
+                              {reply.text}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+
+  const upNextSidebar = (
+    <aside className="w-full lg:w-[390px] xl:w-[410px] shrink-0">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">วิดีโอถัดไป</h2>
+        <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+          <span>เล่นอัตโนมัติ</span>
+          <input
+            type="checkbox"
+            checked={autoplay}
+            onChange={(e) => setAutoplay(e.target.checked)}
+            className="accent-[#FF0033] cursor-pointer"
+          />
+        </label>
+      </div>
+
+      {/* Filter buttons */}
+      <div className="flex items-center gap-2 mb-4 overflow-x-auto no-scrollbar">
+        {[
+          { id: 'all', label: 'ทั้งหมด' },
+          { id: 'channel', label: `จาก ${channel.name}` },
+          { id: 'category', label: video.category },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setUpNextFilter(tab.id as 'all' | 'channel' | 'category')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              upNextFilter === tab.id
+                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        {relatedVideos.map((rv) => (
+          <VideoCard
+            key={rv.id}
+            video={rv}
+            channel={channels[rv.channelId]}
+            onSelect={(selected) => {
+              setCurrentTime(0);
+              onSelectVideo(selected);
+            }}
+            isSavedWatchLater={false}
+            onToggleWatchLater={onToggleWatchLater}
+            layout="horizontal"
+          />
+        ))}
+      </div>
+    </aside>
+  );
+
+  if (theaterMode) {
+    return (
+      <div className="w-full">
+        <div className="w-full bg-black">{playerElement}</div>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+          <div className="flex-1 min-w-0">{metadataAndComments}</div>
+          {upNextSidebar}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 min-w-0">
+        {playerElement}
+        {metadataAndComments}
+      </div>
+      {upNextSidebar}
+    </div>
+  );
+};

@@ -1,0 +1,310 @@
+import React from 'react';
+import {
+  Home,
+  Film,
+  Zap,
+  Radio,
+  History,
+  Clock,
+  ThumbsUp,
+  X,
+  ExternalLink,
+  FileText,
+  Globe,
+} from 'lucide-react';
+import { Channel, NavSection } from '../types/video';
+import { ChannelAvatar } from './ChannelAvatar';
+
+interface SidebarProps {
+  activeSection: NavSection;
+  onSelectSection: (section: NavSection) => void;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  channel: Channel;
+  counts: {
+    total: number;
+    videos: number;
+    shorts: number;
+    live: number;
+    history: number;
+    watchLater: number;
+    liked: number;
+  };
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeSection,
+  onSelectSection,
+  collapsed,
+  mobileOpen,
+  onCloseMobile,
+  channel,
+  counts,
+}) => {
+  const primaryNav: {
+    id: NavSection;
+    label: string;
+    icon: React.ReactNode;
+    count?: number;
+  }[] = [
+    { id: 'home', label: 'ทั้งหมด', icon: <Home className="w-5 h-5" />, count: counts.total },
+    { id: 'videos', label: 'วิดีโอ', icon: <Film className="w-5 h-5" />, count: counts.videos },
+    { id: 'shorts', label: 'Shorts', icon: <Zap className="w-5 h-5" />, count: counts.shorts },
+    { id: 'live', label: 'ไลฟ์สด', icon: <Radio className="w-5 h-5" />, count: counts.live },
+  ];
+
+  const libraryNav: {
+    id: NavSection;
+    label: string;
+    icon: React.ReactNode;
+    count?: number;
+  }[] = [
+    {
+      id: 'history',
+      label: 'ประวัติการเข้าชม',
+      icon: <History className="w-5 h-5" />,
+      count: counts.history,
+    },
+    {
+      id: 'watch-later',
+      label: 'ดูภายหลัง',
+      icon: <Clock className="w-5 h-5" />,
+      count: counts.watchLater,
+    },
+    {
+      id: 'liked',
+      label: 'วิดีโอที่ชอบ',
+      icon: <ThumbsUp className="w-5 h-5" />,
+      count: counts.liked,
+    },
+  ];
+
+  const renderExpandedContent = (isMobile = false) => (
+    <div className="flex flex-col h-full py-3 px-2.5 overflow-y-auto">
+      {isMobile && (
+        <div className="flex items-center justify-between px-2 pb-3 mb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="w-[122px] h-8 overflow-hidden flex items-center justify-center">
+            <img
+              src="/assets/aistudio/DICETUBEBK-Photoroom_63650f97.png"
+              alt="DICETUBE"
+              referrerPolicy="no-referrer"
+              className="block dark:hidden w-full h-auto max-w-none select-none"
+            />
+            <img
+              src="/assets/aistudio/DICETUBEWT-Photoroom_c644f3c9.png"
+              alt="DICETUBE"
+              referrerPolicy="no-referrer"
+              className="hidden dark:block w-full h-auto max-w-none select-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="ปิดเมนู"
+            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+
+      {/* Primary */}
+      <div className="space-y-0.5">
+        {primaryNav.map((item) => {
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelectSection(item.id);
+                if (isMobile) onCloseMobile();
+              }}
+              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
+                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 font-normal'
+              }`}
+            >
+              <span className="flex items-center gap-4 min-w-0">
+                <span className={active ? 'text-zinc-900 dark:text-white' : ''}>{item.icon}</span>
+                <span className="truncate">{item.label}</span>
+              </span>
+              {typeof item.count === 'number' && item.count > 0 && (
+                <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {item.count.toLocaleString()}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="my-3 border-t border-zinc-200 dark:border-zinc-800" />
+
+      {/* Library */}
+      <div className="px-3 pb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+        คลังของคุณ
+      </div>
+      <div className="space-y-0.5">
+        {libraryNav.map((item) => {
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelectSection(item.id);
+                if (isMobile) onCloseMobile();
+              }}
+              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
+                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 font-normal'
+              }`}
+            >
+              <span className="flex items-center gap-4 min-w-0">
+                {item.icon}
+                <span className="truncate">{item.label}</span>
+              </span>
+              {typeof item.count === 'number' && item.count > 0 && (
+                <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="my-3 border-t border-zinc-200 dark:border-zinc-800" />
+
+      {/* Official Channel */}
+      <div className="px-3 pb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+        ช่องทางการ
+      </div>
+      <div className="px-2 py-2 rounded-xl bg-zinc-50 dark:bg-[#181818] border border-zinc-200/80 dark:border-zinc-800">
+        <div className="flex items-center gap-2.5 px-1">
+          <ChannelAvatar channel={channel} size="md" />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-zinc-900 dark:text-white truncate">
+              {channel.name}
+            </div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+              {channel.handle}
+            </div>
+          </div>
+        </div>
+
+        {channel.youtubeChannelId && (
+          <a
+            href={`https://www.youtube.com/channel/${channel.youtubeChannelId}?sub_confirmation=1`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 w-full h-8 rounded-lg bg-[#FF0033] hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <span>ติดตามบน YouTube</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
+      </div>
+
+      <div className="mt-auto pt-4 space-y-1">
+        <div className="mb-3 border-t border-zinc-200 dark:border-zinc-800" />
+        <a
+          href="https://prizefordice.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-white transition-colors"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <Globe className="w-4 h-4 shrink-0" />
+            <span className="truncate">กลับสู่เว็บไซต์หลัก</span>
+          </span>
+          <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
+        </a>
+        <button
+          type="button"
+          onClick={() => {
+            onSelectSection('terms');
+            if (isMobile) onCloseMobile();
+          }}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
+            activeSection === 'terms'
+              ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-200'
+          }`}
+        >
+          <FileText className="w-4 h-4 shrink-0" />
+          <span className="truncate">ข้อกำหนดการใช้งาน (ToS)</span>
+        </button>
+        <p className="px-3 pt-2 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500">
+          © 2026 DICETUBE · {channel.handle}
+        </p>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop rail */}
+      <aside
+        className={`hidden md:block shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-white dark:bg-[#0F0F0F] transition-[width] duration-150 ${
+          collapsed ? 'w-[72px]' : 'w-[240px]'
+        }`}
+      >
+        {collapsed ? (
+          <div className="flex flex-col items-center h-full py-2 px-1 gap-1">
+            {[...primaryNav, libraryNav[0], libraryNav[1]].map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectSection(item.id)}
+                  className={`w-16 py-3.5 rounded-xl flex flex-col items-center justify-center gap-1.5 text-[10px] transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white'
+                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50'
+                  }`}
+                >
+                  {item.icon}
+                  <span className="truncate max-w-full px-1">{item.label}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onSelectSection('terms')}
+              className={`mt-auto w-16 py-3 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] transition-colors cursor-pointer ${
+                activeSection === 'terms'
+                  ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50'
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>ข้อกำหนด</span>
+            </button>
+          </div>
+        ) : (
+          renderExpandedContent(false)
+        )}
+      </aside>
+
+      {/* Mobile slide-over drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative w-[260px] max-w-[82vw] h-full bg-white dark:bg-[#0F0F0F] shadow-2xl z-10">
+            {renderExpandedContent(true)}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+};

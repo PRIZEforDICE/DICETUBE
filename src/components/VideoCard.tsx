@@ -1,0 +1,127 @@
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { Channel, VideoItem } from '../types/video';
+import { formatViewsThai } from '../data/mockCatalog';
+import { VideoThumbnail } from './VideoThumbnail';
+import { ChannelAvatar } from './ChannelAvatar';
+
+interface VideoCardProps {
+  video: VideoItem;
+  channel: Channel;
+  onSelect: (video: VideoItem) => void;
+  onSelectChannel?: (channelId: string) => void;
+  isSavedWatchLater: boolean;
+  onToggleWatchLater: (videoId: string) => void;
+  layout?: 'grid' | 'horizontal';
+}
+
+export const VideoCard: React.FC<VideoCardProps> = ({
+  video,
+  channel,
+  onSelect,
+  onSelectChannel,
+  isSavedWatchLater,
+  onToggleWatchLater,
+  layout = 'grid',
+}) => {
+  if (layout === 'horizontal') {
+    return (
+      <article
+        onClick={() => onSelect(video)}
+        className="group flex gap-2.5 cursor-pointer rounded-xl p-1 -m-1 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40 transition-colors"
+      >
+        <div className="w-[168px] shrink-0">
+          <VideoThumbnail
+            title={video.title}
+            thumbnailUrl={video.thumbnailUrl}
+            artworkVariant={video.artworkVariant}
+            durationLabel={video.durationLabel}
+            isSavedWatchLater={isSavedWatchLater}
+            onToggleWatchLater={() => onToggleWatchLater(video.id)}
+            compact
+          />
+        </div>
+        <div className="flex-1 min-w-0 py-0.5">
+          <h3 className="text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-100 line-clamp-2 group-hover:text-zinc-700 dark:group-hover:text-white">
+            {video.title}
+          </h3>
+          <div className="mt-1.5 flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <span className="truncate">{channel.name}</span>
+            {channel.verified && (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
+            <span className="truncate">{video.viewsText || formatViewsThai(video.viewsCount)}</span>
+            {video.publishedAgo && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">{video.publishedAgo}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      onClick={() => onSelect(video)}
+      className="group flex flex-col cursor-pointer"
+    >
+      <VideoThumbnail
+        title={video.title}
+        thumbnailUrl={video.thumbnailUrl}
+        artworkVariant={video.artworkVariant}
+        durationLabel={video.durationLabel}
+        isSavedWatchLater={isSavedWatchLater}
+        onToggleWatchLater={() => onToggleWatchLater(video.id)}
+      />
+
+      <div className="mt-3 flex gap-3 items-start">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectChannel?.(channel.id);
+          }}
+          className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 cursor-pointer"
+          aria-label={`ดูวิดีโอจากช่อง ${channel.name}`}
+        >
+          <ChannelAvatar channel={channel} />
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <h3 className="text-[15px] font-semibold leading-snug text-zinc-900 dark:text-[#F1F1F1] line-clamp-2">
+            {video.title}
+          </h3>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectChannel?.(channel.id);
+            }}
+            className="mt-1 flex items-center gap-1 text-[13px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            <span className="truncate">{channel.name}</span>
+            {channel.verified && (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+            )}
+          </button>
+
+          <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-zinc-600 dark:text-zinc-400 tabular-nums">
+            <span className="truncate">{video.viewsText || formatViewsThai(video.viewsCount)}</span>
+            {video.publishedAgo && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">{video.publishedAgo}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+};
