@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Menu, Search, X, RefreshCw, Sun, Moon, Globe } from 'lucide-react';
+import { Menu, Search, X, RefreshCw, Sun, Moon, Globe, ExternalLink, Check } from 'lucide-react';
 import { VideoItem } from '../types/video';
 import { QUICK_SEARCH_PRESETS, rankVideosByQuery } from '../utils/searchAlgorithm';
+import { Language, translateCategory } from '../i18n/translations';
 
 interface TopBarProps {
   searchQuery: string;
@@ -15,6 +16,8 @@ interface TopBarProps {
   isRefreshing: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  lang: Language;
+  onChangeLang: (lang: Language) => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -29,15 +32,22 @@ export const TopBar: React.FC<TopBarProps> = ({
   isRefreshing,
   theme,
   onToggleTheme,
+  lang,
+  onChangeLang,
 }) => {
   const [focused, setFocused] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setFocused(false);
+      }
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -50,13 +60,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [videos, searchQuery]);
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-white/95 dark:bg-[#0F0F0F]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3 sm:px-4 flex items-center justify-between gap-4 sm:gap-8">
+    <header className="sticky top-0 z-40 h-14 bg-white/95 dark:bg-[#0F0F0F]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6">
       {/* Zone 1: Menu toggle + DICETUBE uploaded logo */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          aria-label="สลับแถบเมนูด้านข้าง"
+          aria-label={lang === 'en' ? 'Toggle sidebar' : 'สลับแถบเมนูด้านข้าง'}
           className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
         >
           <Menu className="w-5 h-5" />
@@ -65,7 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onGoHome}
-          aria-label="DICETUBE หน้าแรก"
+          aria-label={lang === 'en' ? 'DICETUBE Home' : 'DICETUBE หน้าแรก'}
           className="flex items-center whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 rounded-md"
         >
           {!logoFailed ? (
@@ -116,15 +126,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               value={searchQuery}
               onFocus={() => setFocused(true)}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ค้นหาเพลง เมมเบอร์ VLOG DOCUMENTARY คลิปเก่า..."
-              aria-label="ค้นหาวิดีโอ"
+              placeholder={
+                lang === 'en'
+                  ? 'Search songs, members, VLOG, DOCUMENTARY, debut clips...'
+                  : 'ค้นหาเพลง เมมเบอร์ VLOG DOCUMENTARY คลิปเก่า...'
+              }
+              aria-label={lang === 'en' ? 'Search videos' : 'ค้นหาวิดีโอ'}
               className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                aria-label="ล้างคำค้นหา"
+                aria-label={lang === 'en' ? 'Clear search' : 'ล้างคำค้นหา'}
                 className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -133,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
           <button
             type="submit"
-            aria-label="ค้นหา"
+            aria-label={lang === 'en' ? 'Search' : 'ค้นหา'}
             className="h-10 px-4 sm:px-5 rounded-r-full border border-l-0 border-zinc-300 dark:border-zinc-700 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" />
@@ -144,7 +158,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {focused && !searchQuery.trim() && (
           <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200 dark:border-zinc-700 shadow-lg p-3 z-50">
             <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
-              ลองค้นหาตามแนวคลิป
+              {lang === 'en' ? 'Try searching by category or era' : 'ลองค้นหาตามแนวคลิป'}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_SEARCH_PRESETS.map((preset) => (
@@ -158,7 +172,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 transition-colors cursor-pointer"
                 >
-                  {preset.label}
+                  {lang === 'en' ? preset.labelEn : preset.label}
                 </button>
               ))}
             </div>
@@ -183,7 +197,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <span className="truncate">{video.title}</span>
                 </span>
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
-                  {video.category}
+                  {translateCategory(video.category, lang)}
                 </span>
               </button>
             ))}
@@ -191,35 +205,120 @@ export const TopBar: React.FC<TopBarProps> = ({
         )}
       </div>
 
-      {/* Zone 3: Actions (Back to prizefordice.com + Refresh YouTube sync + Theme Toggle) */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Zone 3: Actions (Back to prizefordice.com + Sync + Language Globe + Theme Toggle) */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <a
           href="https://prizefordice.com"
           target="_blank"
           rel="noopener noreferrer"
-          title="กลับสู่เว็บไซต์ prizefordice.com"
-          aria-label="กลับสู่เว็บไซต์ prizefordice.com"
-          className="h-9 px-3 sm:px-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          title={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
+          aria-label={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
+          className="h-9 px-2.5 sm:px-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
-          <Globe className="w-4 h-4 shrink-0" />
-          <span className="hidden md:inline">กลับสู่เว็บไซต์</span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden lg:inline">
+            {lang === 'en' ? 'Back to Website' : 'กลับสู่เว็บไซต์'}
+          </span>
         </a>
 
         <button
           type="button"
           onClick={onRefreshSync}
           disabled={isRefreshing}
-          className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          title={lang === 'en' ? 'Sync latest videos' : 'อัปเดตคลิป'}
+          className="h-9 px-3 sm:px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-4 h-4 text-[#FF0033] ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">{isRefreshing ? 'กำลังซิงค์...' : 'อัปเดตคลิป'}</span>
+          <span className="hidden sm:inline">
+            {isRefreshing
+              ? lang === 'en'
+                ? 'Syncing...'
+                : 'กำลังซิงค์...'
+              : lang === 'en'
+                ? 'Sync'
+                : 'อัปเดตคลิป'}
+          </span>
         </button>
+
+        {/* Globe Language Selector */}
+        <div ref={langMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setLangMenuOpen((o) => !o)}
+            aria-label={lang === 'en' ? 'Select language' : 'เลือกภาษา'}
+            aria-expanded={langMenuOpen}
+            title={lang === 'en' ? 'Language (EN)' : 'ภาษา (TH)'}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              langMenuOpen
+                ? 'bg-zinc-200 dark:bg-zinc-700 text-zinc-900 dark:text-white'
+                : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+            }`}
+          >
+            <Globe className="w-4.5 h-4.5" />
+          </button>
+
+          {langMenuOpen && (
+            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200 dark:border-zinc-700 shadow-lg py-1.5 z-50">
+              <div className="px-3 py-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                {lang === 'en' ? 'Select language' : 'เลือกภาษา'}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeLang('th');
+                  setLangMenuOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-sm flex items-center justify-between gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400">
+                    TH
+                  </span>
+                  <span>ภาษาไทย</span>
+                </span>
+                {lang === 'th' && <Check className="w-4 h-4 text-[#FF0033]" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeLang('en');
+                  setLangMenuOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-sm flex items-center justify-between gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400">
+                    EN
+                  </span>
+                  <span>English</span>
+                </span>
+                {lang === 'en' && <Check className="w-4 h-4 text-[#FF0033]" />}
+              </button>
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
-          title={theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}
+          aria-label={
+            theme === 'dark'
+              ? lang === 'en'
+                ? 'Switch to light mode'
+                : 'เปลี่ยนเป็นโหมดสว่าง'
+              : lang === 'en'
+                ? 'Switch to dark mode'
+                : 'เปลี่ยนเป็นโหมดมืด'
+          }
+          title={
+            theme === 'dark'
+              ? lang === 'en'
+                ? 'Light mode'
+                : 'โหมดสว่าง'
+              : lang === 'en'
+                ? 'Dark mode'
+                : 'โหมดมืด'
+          }
           className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}

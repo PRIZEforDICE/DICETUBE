@@ -1,9 +1,9 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Channel, VideoItem } from '../types/video';
-import { formatViewsThai } from '../data/mockCatalog';
 import { VideoThumbnail } from './VideoThumbnail';
 import { ChannelAvatar } from './ChannelAvatar';
+import { formatViews, Language, translatePublishedAgo } from '../i18n/translations';
 
 interface VideoCardProps {
   video: VideoItem;
@@ -13,6 +13,8 @@ interface VideoCardProps {
   isSavedWatchLater: boolean;
   onToggleWatchLater: (videoId: string) => void;
   layout?: 'grid' | 'horizontal';
+  aspectRatio?: '16:9' | '9:16';
+  lang?: Language;
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -23,7 +25,12 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   isSavedWatchLater,
   onToggleWatchLater,
   layout = 'grid',
+  aspectRatio = '16:9',
+  lang = 'th',
 }) => {
+  const viewsDisplay = formatViews(video.viewsCount, lang, video.viewsText);
+  const publishedDisplay = translatePublishedAgo(video.publishedAgo, lang);
+
   if (layout === 'horizontal') {
     return (
       <article
@@ -39,6 +46,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             isSavedWatchLater={isSavedWatchLater}
             onToggleWatchLater={() => onToggleWatchLater(video.id)}
             compact
+            lang={lang}
           />
         </div>
         <div className="flex-1 min-w-0 py-0.5">
@@ -52,11 +60,11 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             )}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
-            <span className="truncate">{video.viewsText || formatViewsThai(video.viewsCount)}</span>
-            {video.publishedAgo && (
+            <span className="truncate">{viewsDisplay}</span>
+            {publishedDisplay && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="shrink-0">{video.publishedAgo}</span>
+                <span className="shrink-0">{publishedDisplay}</span>
               </>
             )}
           </div>
@@ -75,8 +83,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         thumbnailUrl={video.thumbnailUrl}
         artworkVariant={video.artworkVariant}
         durationLabel={video.durationLabel}
+        aspectRatio={aspectRatio}
         isSavedWatchLater={isSavedWatchLater}
         onToggleWatchLater={() => onToggleWatchLater(video.id)}
+        lang={lang}
       />
 
       <div className="mt-3 flex gap-3 items-start">
@@ -87,7 +97,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             onSelectChannel?.(channel.id);
           }}
           className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 cursor-pointer"
-          aria-label={`ดูวิดีโอจากช่อง ${channel.name}`}
+          aria-label={
+            lang === 'en' ? `View channel ${channel.name}` : `ดูวิดีโอจากช่อง ${channel.name}`
+          }
         >
           <ChannelAvatar channel={channel} />
         </button>
@@ -112,11 +124,11 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           </button>
 
           <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-zinc-600 dark:text-zinc-400 tabular-nums">
-            <span className="truncate">{video.viewsText || formatViewsThai(video.viewsCount)}</span>
-            {video.publishedAgo && (
+            <span className="truncate">{viewsDisplay}</span>
+            {publishedDisplay && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="shrink-0">{video.publishedAgo}</span>
+                <span className="shrink-0">{publishedDisplay}</span>
               </>
             )}
           </div>

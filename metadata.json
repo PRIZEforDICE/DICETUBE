@@ -2,5 +2,7 @@
   "name": "ViewTube",
   "description": "แพลตฟอร์มสตรีมมิงวิดีโอ คลิปสั้น และคอนเทนต์จากครีเอเตอร์",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

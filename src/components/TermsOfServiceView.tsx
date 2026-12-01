@@ -8,15 +8,16 @@ import {
   Lock,
   Ban,
   RefreshCw,
-  Globe,
 } from 'lucide-react';
 import { DICE_YOUTUBE_CHANNEL_ID, DICE_YOUTUBE_HANDLE } from '../data/mockCatalog';
+import { Language } from '../i18n/translations';
 
 interface TermsOfServiceViewProps {
   onBackHome: () => void;
+  lang?: Language;
 }
 
-const SECTIONS: {
+const SECTIONS_TH: {
   number: string;
   title: string;
   icon: React.ReactNode;
@@ -78,7 +79,75 @@ const SECTIONS: {
   },
 ];
 
-export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHome }) => {
+const SECTIONS_EN: {
+  number: string;
+  title: string;
+  icon: React.ReactNode;
+  points: string[];
+}[] = [
+  {
+    number: '1',
+    title: 'Purpose and Scope of DICETUBE',
+    icon: <ShieldCheck className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      `DICETUBE is a dedicated media index and search hub synced exclusively from the official DICE YouTube channel (${DICE_YOUTUBE_HANDLE}), covering debut releases, Shorts, live streams, Vlogs, and Documentaries through the present.`,
+      'This site is provided free of charge to help fans and viewers browse, search by vibe or era, and follow DICE releases in one organized place.',
+    ],
+  },
+  {
+    number: '2',
+    title: 'Copyright & Content Ownership',
+    icon: <Copyright className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      'All videos, audio, music, thumbnails, titles, and trademarks belong solely to DICE, SONRAY MUSIC, and their respective rights holders.',
+      'DICETUBE does not download, re-host, or modify any video files on its own servers. Every video is streamed directly via the official YouTube IFrame Embed Player.',
+    ],
+  },
+  {
+    number: '3',
+    title: 'Official Views & Channel Engagement',
+    icon: <PlayCircle className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      `Playback through DICETUBE runs on YouTube's official embed player so views and watch time count directly toward the ${DICE_YOUTUBE_HANDLE} YouTube channel under YouTube's rules.`,
+      'Subscribe, Like, and official YouTube comment links open YouTube directly. This website never requests or stores your YouTube credentials.',
+    ],
+  },
+  {
+    number: '4',
+    title: 'Permitted Use & Restrictions',
+    icon: <Ban className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      'You may freely watch, search, bookmark Watch Later / Liked items, and browse your viewing history for personal, non-commercial enjoyment.',
+      'Commercial exploitation, impersonating the artists or label, abusive automated scraping, or any activity violating YouTube Terms of Service is strictly prohibited.',
+    ],
+  },
+  {
+    number: '5',
+    title: 'Privacy & Local Browser Storage',
+    icon: <Lock className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      'DICETUBE requires no account registration and stores no passwords, emails, or personal user profiles on any server database.',
+      'UI preferences (theme, language, watch history, Watch Later list, and temporary local comments) stay only in your browser. Embedded YouTube playback is governed by Google & YouTube Privacy Policies.',
+    ],
+  },
+  {
+    number: '6',
+    title: 'Availability & Updates',
+    icon: <RefreshCw className="w-5 h-5 text-[#FF0033]" />,
+    points: [
+      `Video availability depends on the ${DICE_YOUTUBE_HANDLE} YouTube channel. If an original video is deleted, set to private, or has embedding disabled, it will automatically become unavailable here.`,
+      'Site maintainers reserve the right to update search features, categorization, or these Terms of Service at any time without prior notice.',
+    ],
+  },
+];
+
+export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({
+  onBackHome,
+  lang = 'th',
+}) => {
+  const isEn = lang === 'en';
+  const sections = isEn ? SECTIONS_EN : SECTIONS_TH;
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-16">
       <div className="flex flex-wrap items-center gap-2.5 mb-6">
@@ -88,7 +157,7 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHo
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>กลับหน้าแรก</span>
+          <span>{isEn ? 'Back to Home' : 'กลับหน้าแรก'}</span>
         </button>
         <a
           href="https://prizefordice.com"
@@ -96,8 +165,7 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHo
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
         >
-          <Globe className="w-4 h-4" />
-          <span>กลับสู่เว็บไซต์ prizefordice.com</span>
+          <span>{isEn ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}</span>
           <ExternalLink className="w-3.5 h-3.5 opacity-70" />
         </a>
       </div>
@@ -109,10 +177,12 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHo
               DICETUBE · {DICE_YOUTUBE_HANDLE}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              ข้อกำหนดการใช้งาน (Terms of Service)
+              {isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (Terms of Service)'}
             </h1>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              ข้อตกลงการใช้งานสำหรับเว็บศูนย์รวมสื่อวง DICE จากช่อง YouTube ทางการ {DICE_YOUTUBE_HANDLE} · อัปเดตล่าสุด 1 ธันวาคม 2026
+              {isEn
+                ? `Usage terms for the official DICE (${DICE_YOUTUBE_HANDLE}) video archive hub · Last updated December 1, 2026`
+                : `ข้อตกลงการใช้งานสำหรับเว็บศูนย์รวมสื่อวง DICE จากช่อง YouTube ทางการ ${DICE_YOUTUBE_HANDLE} · อัปเดตล่าสุด 1 ธันวาคม 2026`}
             </p>
           </div>
           <a
@@ -121,14 +191,14 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHo
             rel="noopener noreferrer"
             className="h-9 px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
-            <span>ไปที่ช่อง YouTube ทางการ</span>
+            <span>{isEn ? 'Official YouTube Channel' : 'ไปที่ช่อง YouTube ทางการ'}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
       </div>
 
       <div className="space-y-4">
-        {SECTIONS.map((sec) => (
+        {sections.map((sec) => (
           <section
             key={sec.number}
             className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141414] p-5 sm:p-6"
@@ -155,7 +225,9 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({ onBackHo
 
       <div className="mt-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#181818] p-5 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
         <span>
-          การใช้งาน YouTube Player บนเว็บไซต์นี้ถือว่าผู้ใช้ยอมรับข้อกำหนดของ YouTube Terms of Service ร่วมด้วย
+          {isEn
+            ? 'Using the embedded YouTube Player on this site is also subject to the YouTube Terms of Service.'
+            : 'การใช้งาน YouTube Player บนเว็บไซต์นี้ถือว่าผู้ใช้ยอมรับข้อกำหนดของ YouTube Terms of Service ร่วมด้วย'}
         </span>
         <a
           href="https://www.youtube.com/t/terms"

@@ -13,7 +13,13 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Channel, CommentItem, VideoItem } from '../types/video';
-import { formatCompactCount, formatTime, formatViewsThai } from '../data/mockCatalog';
+import { formatCompactCount, formatTime } from '../data/mockCatalog';
+import {
+  formatViews,
+  Language,
+  translateCategory,
+  translatePublishedAgo,
+} from '../i18n/translations';
 import { VideoPlayer } from './VideoPlayer';
 import { ChannelAvatar } from './ChannelAvatar';
 import { VideoCard } from './VideoCard';
@@ -35,6 +41,7 @@ interface WatchViewProps {
   onToggleCommentLike: (videoId: string, commentId: string) => void;
   theaterMode: boolean;
   onToggleTheaterMode: () => void;
+  lang?: Language;
 }
 
 export const WatchView: React.FC<WatchViewProps> = ({
@@ -54,7 +61,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
   onToggleCommentLike,
   theaterMode,
   onToggleTheaterMode,
+  lang = 'th',
 }) => {
+  const isEn = lang === 'en';
   const [currentTime, setCurrentTime] = useState(0);
   const [seekRequest, setSeekRequest] = useState<{ time: number; nonce: number } | null>(null);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -67,8 +76,11 @@ export const WatchView: React.FC<WatchViewProps> = ({
 
   const channel = channels[video.channelId];
 
+  const isCurrentShort = video.mediaType === 'short';
+
   const relatedVideos = allVideos
     .filter((v) => v.id !== video.id)
+    .filter((v) => (isCurrentShort ? v.mediaType === 'short' : v.mediaType !== 'short'))
     .filter((v) => {
       if (upNextFilter === 'channel') return v.channelId === video.channelId;
       if (upNextFilter === 'category') return v.category === video.category;
@@ -151,8 +163,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
             </button>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
               {channel.isSyncedFromYouTube
-                ? `${channel.handle} · ซิงค์จาก YouTube`
-                : `ผู้ติดตาม ${formatCompactCount(channel.subscribersCount + (isSubscribed ? 1 : 0))} คน`}
+                ? `${channel.handle} · ${isEn ? 'Synced from YouTube' : 'ซิงค์จาก YouTube'}`
+                : isEn
+                  ? `${formatCompactCount(channel.subscribersCount + (isSubscribed ? 1 : 0))} subscribers`
+                  : `ผู้ติดตาม ${formatCompactCount(channel.subscribersCount + (isSubscribed ? 1 : 0))} คน`}
             </p>
           </div>
 
@@ -164,7 +178,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
                 rel="noopener noreferrer"
                 className="h-9 px-4 rounded-full text-sm font-semibold bg-[#FF0033] hover:bg-red-700 text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                <span>ติดตามบน YouTube</span>
+                <span>{isEn ? 'Subscribe on YouTube' : 'ติดตามบน YouTube'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             ) : (
@@ -177,15 +191,29 @@ export const WatchView: React.FC<WatchViewProps> = ({
                     : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900'
                 }`}
               >
-                {isSubscribed ? 'ติดตามแล้ว' : 'ติดตาม'}
+                {isSubscribed
+                  ? isEn
+                    ? 'Subscribed'
+                    : 'ติดตามแล้ว'
+                  : isEn
+                    ? 'Subscribe'
+                    : 'ติดตาม'}
               </button>
             )}
             {isSubscribed && !channel.isSyncedFromYouTube && (
               <button
                 type="button"
                 onClick={() => setBellEnabled((b) => !b)}
-                aria-label="การแจ้งเตือนช่อง"
-                title={bellEnabled ? 'รับการแจ้งเตือน' : 'ปิดเสียงแจ้งเตือน'}
+                aria-label={isEn ? 'Channel notifications' : 'การแจ้งเตือนช่อง'}
+                title={
+                  bellEnabled
+                    ? isEn
+                      ? 'Notifications on'
+                      : 'รับการแจ้งเตือน'
+                    : isEn
+                      ? 'Notifications muted'
+                      : 'ปิดเสียงแจ้งเตือน'
+                }
                 className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer"
               >
                 <Bell className={`w-4 h-4 ${bellEnabled ? 'fill-current' : 'opacity-50'}`} />
@@ -203,7 +231,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               rel="noopener noreferrer"
               className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <span>กดไลก์ / คอมเมนต์บน YouTube</span>
+              <span>{isEn ? 'Like / Comment on YouTube' : 'กดไลก์ / คอมเมนต์บน YouTube'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
@@ -223,7 +251,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             <button
               type="button"
               onClick={() => onToggleDislike(video.id)}
-              aria-label="ไม่ชอบ"
+              aria-label={isEn ? 'Dislike' : 'ไม่ชอบ'}
               className={`h-full px-3 flex items-center justify-center transition-colors cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700 ${
                 likeState === 'disliked' ? 'text-blue-600 dark:text-blue-400' : ''
               }`}
@@ -247,12 +275,12 @@ export const WatchView: React.FC<WatchViewProps> = ({
             {copiedShare ? (
               <>
                 <Check className="w-4 h-4 text-emerald-500" />
-                <span>คัดลอกลิงก์แล้ว</span>
+                <span>{isEn ? 'Link copied' : 'คัดลอกลิงก์แล้ว'}</span>
               </>
             ) : (
               <>
                 <Share2 className="w-4 h-4" />
-                <span>แชร์</span>
+                <span>{isEn ? 'Share' : 'แชร์'}</span>
               </>
             )}
           </button>
@@ -269,12 +297,12 @@ export const WatchView: React.FC<WatchViewProps> = ({
             {isSavedWatchLater ? (
               <>
                 <Check className="w-4 h-4" />
-                <span>บันทึกแล้ว</span>
+                <span>{isEn ? 'Saved' : 'บันทึกแล้ว'}</span>
               </>
             ) : (
               <>
                 <Bookmark className="w-4 h-4" />
-                <span>บันทึก</span>
+                <span>{isEn ? 'Save' : 'บันทึก'}</span>
               </>
             )}
           </button>
@@ -283,22 +311,26 @@ export const WatchView: React.FC<WatchViewProps> = ({
 
       {video.youtubeVideoId && (
         <p className="mt-2.5 text-xs text-zinc-600 dark:text-zinc-400">
-          เล่นผ่านเครื่องเล่นทางการของ YouTube · ยอดรับชมและเวลาดูจากผู้เล่นนี้จะถูกนับเข้าช่องต้นฉบับบน YouTube โดยตรง
+          {isEn
+            ? 'Playing via official YouTube Embed · Views and watch time count directly toward the official YouTube channel.'
+            : 'เล่นผ่านเครื่องเล่นทางการของ YouTube · ยอดรับชมและเวลาดูจากผู้เล่นนี้จะถูกนับเข้าช่องต้นฉบับบน YouTube โดยตรง'}
         </p>
       )}
 
       {/* Expandable Description & Chapters */}
       <div className="mt-4 rounded-xl bg-zinc-100 dark:bg-[#272727]/80 p-3.5 text-sm">
         <div className="flex flex-wrap items-center gap-2 font-semibold text-zinc-900 dark:text-white tabular-nums">
-          <span>{video.viewsText || formatViewsThai(video.viewsCount)}</span>
+          <span>{formatViews(video.viewsCount, lang, video.viewsText)}</span>
           {video.publishedDate && (
             <>
               <span aria-hidden="true">·</span>
-              <span>{video.publishedDate}</span>
+              <span>{translatePublishedAgo(video.publishedDate, lang)}</span>
             </>
           )}
           <span aria-hidden="true">·</span>
-          <span className="text-zinc-600 dark:text-zinc-300 font-normal">{video.category}</span>
+          <span className="text-zinc-600 dark:text-zinc-300 font-normal">
+            {translateCategory(video.category, lang)}
+          </span>
         </div>
 
         <p
@@ -312,7 +344,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
         {descExpanded && video.chapters.length > 0 && (
           <div className="mt-4 pt-3 border-t border-zinc-200 dark:border-zinc-700">
             <h4 className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-2">
-              ช่วงเวลาสำคัญ (Chapters)
+              {isEn ? 'Chapters' : 'ช่วงเวลาสำคัญ (Chapters)'}
             </h4>
             <div className="space-y-1.5">
               {video.chapters.map((ch) => (
@@ -339,12 +371,12 @@ export const WatchView: React.FC<WatchViewProps> = ({
         >
           {descExpanded ? (
             <>
-              <span>แสดงน้อยลง</span>
+              <span>{isEn ? 'Show less' : 'แสดงน้อยลง'}</span>
               <ChevronUp className="w-3.5 h-3.5" />
             </>
           ) : (
             <>
-              <span>เพิ่มเติม</span>
+              <span>{isEn ? 'More' : 'เพิ่มเติม'}</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </>
           )}
@@ -355,7 +387,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
       <section className="mt-6">
         <div className="flex items-center gap-6 mb-5">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
-            ความคิดเห็น {video.comments.length} รายการ
+            {isEn
+              ? `${video.comments.length} Comments`
+              : `ความคิดเห็น ${video.comments.length} รายการ`}
           </h2>
           <button
             type="button"
@@ -363,21 +397,25 @@ export const WatchView: React.FC<WatchViewProps> = ({
             className="flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
           >
             <ListFilter className="w-4 h-4" />
-            <span>เรียงตาม: {commentSort === 'top' ? 'ยอดนิยม' : 'ใหม่ล่าสุด'}</span>
+            <span>
+              {isEn
+                ? `Sort by: ${commentSort === 'top' ? 'Top' : 'Newest'}`
+                : `เรียงตาม: ${commentSort === 'top' ? 'ยอดนิยม' : 'ใหม่ล่าสุด'}`}
+            </span>
           </button>
         </div>
 
         {/* Add Comment Form */}
         <form onSubmit={handleSubmitComment} className="flex gap-3 items-start mb-6">
           <div className="w-9 h-9 rounded-full bg-[#FF0033] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-            คุณ
+            {isEn ? 'You' : 'คุณ'}
           </div>
           <div className="flex-1 min-w-0">
             <input
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder="เพิ่มความคิดเห็น..."
+              placeholder={isEn ? 'Add a comment...' : 'เพิ่มความคิดเห็น...'}
               className="w-full pb-1.5 bg-transparent border-b border-zinc-300 dark:border-zinc-700 focus:border-zinc-900 dark:focus:border-white text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
             />
             {commentText.trim().length > 0 && (
@@ -387,13 +425,13 @@ export const WatchView: React.FC<WatchViewProps> = ({
                   onClick={() => setCommentText('')}
                   className="px-3.5 py-1.5 rounded-full text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
                 >
-                  ยกเลิก
+                  {isEn ? 'Cancel' : 'ยกเลิก'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                 >
-                  ส่งความคิดเห็น
+                  {isEn ? 'Comment' : 'ส่งความคิดเห็น'}
                 </button>
               </div>
             )}
@@ -403,7 +441,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
         {/* Comments List */}
         {sortedComments.length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400 py-4">
-            ยังไม่มีความคิดเห็น เป็นคนแรกที่แสดงความคิดเห็นเลย
+            {isEn
+              ? 'No comments yet. Be the first to leave a comment!'
+              : 'ยังไม่มีความคิดเห็น เป็นคนแรกที่แสดงความคิดเห็นเลย'}
           </p>
         ) : (
           <div className="space-y-5">
@@ -479,9 +519,11 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const upNextSidebar = (
     <aside className="w-full lg:w-[390px] xl:w-[410px] shrink-0">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">วิดีโอถัดไป</h2>
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+          {isEn ? 'Up next' : 'วิดีโอถัดไป'}
+        </h2>
         <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
-          <span>เล่นอัตโนมัติ</span>
+          <span>{isEn ? 'Autoplay' : 'เล่นอัตโนมัติ'}</span>
           <input
             type="checkbox"
             checked={autoplay}
@@ -494,9 +536,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
       {/* Filter buttons */}
       <div className="flex items-center gap-2 mb-4 overflow-x-auto no-scrollbar">
         {[
-          { id: 'all', label: 'ทั้งหมด' },
-          { id: 'channel', label: `จาก ${channel.name}` },
-          { id: 'category', label: video.category },
+          { id: 'all', label: isEn ? 'All' : 'ทั้งหมด' },
+          { id: 'channel', label: isEn ? `From ${channel.name}` : `จาก ${channel.name}` },
+          { id: 'category', label: translateCategory(video.category, lang) },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -526,6 +568,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             isSavedWatchLater={false}
             onToggleWatchLater={onToggleWatchLater}
             layout="horizontal"
+            lang={lang}
           />
         ))}
       </div>

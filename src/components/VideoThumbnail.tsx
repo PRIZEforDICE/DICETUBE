@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Clock, Check, Film } from 'lucide-react';
 import { ArtworkVariant } from '../types/video';
+import { Language } from '../i18n/translations';
 
 interface VideoThumbnailProps {
   title: string;
@@ -11,6 +12,7 @@ interface VideoThumbnailProps {
   isSavedWatchLater?: boolean;
   onToggleWatchLater?: (e: React.MouseEvent) => void;
   compact?: boolean;
+  lang?: Language;
 }
 
 const ArtworkSvg: React.FC<{ variant: ArtworkVariant }> = ({ variant }) => {
@@ -218,6 +220,7 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   isSavedWatchLater = false,
   onToggleWatchLater,
   compact = false,
+  lang = 'th',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const aspectClass = aspectRatio === '9:16' ? 'aspect-[9/16]' : 'aspect-video';
@@ -257,19 +260,35 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
             e.stopPropagation();
             onToggleWatchLater(e);
           }}
-          title={isSavedWatchLater ? 'นำออกจากดูภายหลัง' : 'บันทึกไว้ดูภายหลัง'}
-          aria-label={isSavedWatchLater ? 'นำออกจากดูภายหลัง' : 'บันทึกไว้ดูภายหลัง'}
+          title={
+            isSavedWatchLater
+              ? lang === 'en'
+                ? 'Remove from Watch later'
+                : 'นำออกจากดูภายหลัง'
+              : lang === 'en'
+                ? 'Save to Watch later'
+                : 'บันทึกไว้ดูภายหลัง'
+          }
+          aria-label={
+            isSavedWatchLater
+              ? lang === 'en'
+                ? 'Remove from Watch later'
+                : 'นำออกจากดูภายหลัง'
+              : lang === 'en'
+                ? 'Save to Watch later'
+                : 'บันทึกไว้ดูภายหลัง'
+          }
           className="absolute top-2 right-2 z-10 opacity-0 group-hover/thumb:opacity-100 focus:opacity-100 transition-opacity duration-150 flex items-center gap-1.5 rounded-md bg-black/80 hover:bg-black text-white px-2 py-1 text-xs font-medium cursor-pointer"
         >
           {isSavedWatchLater ? (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>บันทึกแล้ว</span>
+              <span>{lang === 'en' ? 'Saved' : 'บันทึกแล้ว'}</span>
             </>
           ) : (
             <>
               <Clock className="w-3.5 h-3.5" />
-              <span>ดูภายหลัง</span>
+              <span>{lang === 'en' ? 'Watch later' : 'ดูภายหลัง'}</span>
             </>
           )}
         </button>

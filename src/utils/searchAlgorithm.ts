@@ -4,7 +4,7 @@ interface ConceptRule {
   triggers: string[];
   keywords: string[];
   boostCategories?: Exclude<VideoCategory, 'ทั้งหมด'>[];
-  preferOlderEra?: boolean;
+  isEraRule?: boolean;
   directBoost?: number;
 }
 
@@ -24,6 +24,8 @@ const QUERY_FILLER_WORDS = new Set([
   'วง',
   'หน่อย',
   'ด้วย',
+  'และ',
+  'กับ',
   'อะไรบ้าง',
   'all',
   'every',
@@ -39,6 +41,29 @@ const QUERY_FILLER_WORDS = new Set([
   'to',
   'for',
   'and',
+]);
+
+const ERA_TRIGGER_WORDS = new Set([
+  'เดบิวต์',
+  'เดบิ้ว',
+  'เล่มเดบิ้ว',
+  'เริ่มเดบิวต์',
+  'เริ่มเดบิ้ว',
+  'ตั้งแต่เดบิวต์',
+  'ตั้งแต่เดบิ้ว',
+  'คลิปเก่า',
+  'เก่า',
+  'เก่าๆ',
+  'ยุคแรก',
+  'ตั้งแต่แรก',
+  'ช่วงแรก',
+  'แรกๆ',
+  'debut',
+  'old',
+  'early',
+  'first',
+  '2024',
+  'prologue',
 ]);
 
 const CONCEPT_RULES: ConceptRule[] = [
@@ -59,30 +84,26 @@ const CONCEPT_RULES: ConceptRule[] = [
       'rolling of the dice',
       'the first roll',
       'round one',
-      'let’s roll',
-      "let's roll",
       'ไดซ์บัสกิ้งทัวร์ทั่วไทย',
       '15 จังหวัด',
       'first concert documentary',
     ],
     boostCategories: ['เบื้องหลัง & Vlog'],
-    directBoost: 45,
+    directBoost: 55,
   },
   {
     triggers: [
       'vlog',
-      'vl',
       'วล็อก',
       'วล็อค',
       'บล็อก',
       'dice_vlog',
       'vlogทั้งหมด',
       'ชีวิตประจำวัน',
-      'พาไป',
     ],
     keywords: ['vlog', '[vlog]', '#dice_vlog', 'dice_vlog'],
     boostCategories: ['เบื้องหลัง & Vlog'],
-    directBoost: 55,
+    directBoost: 60,
   },
   {
     triggers: [
@@ -104,7 +125,6 @@ const CONCEPT_RULES: ConceptRule[] = [
       'showcase',
       'old',
       'early',
-      'first',
       '2024',
       'prologue',
       'ก่อนจะมาเป็น',
@@ -131,110 +151,218 @@ const CONCEPT_RULES: ConceptRule[] = [
       'พูดไม่ฟัง',
       '19.03.2024',
       '1monthwithdice',
-      'songkran',
       'catexpoขอนแก่น',
-      'cat expo',
       'ครั้งแรกในนามวง',
     ],
-    preferOlderEra: true,
+    isEraRule: true,
     directBoost: 52,
   },
   {
-    triggers: ['ตลก', 'ฮา', 'ขำ', 'จี้', 'กาว', 'ปั่น', 'บันเทิง', 'วาไรตี้', 'funny', 'comedy', 'laugh', 'variety', 'fun', 'hilarious'],
+    triggers: ['ตลก', 'ฮา', 'ขำ', 'จี้', 'กาว', 'ปั่น', 'วาไรตี้', 'funny', 'comedy', 'laugh', 'variety', 'hilarious'],
     keywords: [
-      'ตลก', 'ฮา', 'ขำ', 'สนุก', 'ป่วน', 'ปั่น', 'ดื้อ', 'ซน', 'แกล้ง', 'วาไรตี้',
-      'dice to meet you', 'kook-koo', 'ลื้อตอบให้ไว', 'ซู้ด', 'บ้านผีสิง', 'กรี๊ด',
-      'หมาเด็ก', 'ศึก', 'full ep', 'ep.', 'vlog', 'reaction', 'game', 'เกม',
-      '😜', '😂', '🤣', '🐶', '👻', 'challenge', 'อ้อน', 'ไม่รู้', 'ตกอยู่ในสถานะ',
+      'ตลก',
+      'ฮา',
+      'ขำ',
+      'สนุก',
+      'ป่วน',
+      'ปั่น',
+      'แกล้ง',
+      'วาไรตี้',
+      'dice to meet you',
+      'kook-koo',
+      'ลื้อตอบให้ไว',
+      'บ้านผีสิง',
+      'ศึก',
+      'เกม',
+      '😂',
+      '🤣',
     ],
-    boostCategories: ['วาไรตี้ & พิเศษ', 'เบื้องหลัง & Vlog'],
+    boostCategories: ['วาไรตี้ & พิเศษ'],
+    directBoost: 45,
   },
   {
     triggers: ['กิน', 'อาหาร', 'ของกิน', 'อร่อย', 'หิว', 'ชิม', 'รีวิวอาหาร', 'food', 'eat', 'eating', 'mukbang', 'yummy', 'snack'],
     keywords: [
-      'กิน', 'ชิม', 'อร่อย', 'อาหาร', 'ซู้ด', 'รีวิวกิน', 'ของอร่อย', 'ลื้อตอบให้ไว แล้วอั๊วจะให้กิน',
-      'แซ่บ', 'ข้าว', 'ขนม', 'คาเฟ่', 'ร้าน', 'เทศกาลเที่ยวเมืองไทย', '😋', '🍜', '🍕', '🍰',
+      'กิน',
+      'ชิม',
+      'อร่อย',
+      'อาหาร',
+      'ซู้ด',
+      'รีวิวกิน',
+      'ของอร่อย',
+      'ลื้อตอบให้ไว แล้วอั๊วจะให้กิน',
+      'แซ่บ',
+      'ข้าว',
+      'ขนม',
+      'คาเฟ่',
+      'ร้าน',
+      '😋',
+      '🍜',
+      '🍕',
+      '🍰',
     ],
-    boostCategories: ['วาไรตี้ & พิเศษ', 'เบื้องหลัง & Vlog'],
+    directBoost: 45,
   },
   {
     triggers: ['ผี', 'หลอน', 'กลัว', 'น่ากลัว', 'สยอง', 'ฮาโลวีน', 'ghost', 'horror', 'scary', 'haunted', 'halloween'],
     keywords: [
-      'ผี', 'บ้านผีสิง', 'ghost', 'ghost board', 'กล่องผี', 'วิญญาณ', 'kook-koo',
-      'หลอน', 'กรี๊ด', 'under the castle', '👻', 'halloween', 'สยอง',
+      'ผี',
+      'บ้านผีสิง',
+      'ghost',
+      'ghost board',
+      'กล่องผี',
+      'วิญญาณ',
+      'kook-koo',
+      'หลอน',
+      'กรี๊ด',
+      'under the castle',
+      '👻',
+      'halloween',
+      'สยอง',
     ],
-    boostCategories: ['วาไรตี้ & พิเศษ', 'เบื้องหลัง & Vlog'],
+    directBoost: 50,
   },
   {
     triggers: ['เที่ยว', 'ท่องเที่ยว', 'ทัวร์', 'ทะเล', 'ต่างจังหวัด', 'ต่างประเทศ', 'travel', 'trip', 'tour', 'vacation', 'busan'],
     keywords: [
-      'เที่ยว', 'ทัวร์', 'บัสกิ้งทัวร์', '15 จังหวัด', 'busan', 'ปูซาน', 'โคราช',
-      'ทะเล', 'เทศกาลเที่ยวเมืองไทย', 'vlog', 'fancon tour', 'bangkok', '🌊', '🏖️', '🇰🇷',
+      'เที่ยว',
+      'ทัวร์',
+      'บัสกิ้งทัวร์',
+      '15 จังหวัด',
+      'busan',
+      'ปูซาน',
+      'โคราช',
+      'ทะเล',
+      'เทศกาลเที่ยวเมืองไทย',
+      'fancon tour',
+      '🌊',
+      '🏖️',
+      '🇰🇷',
     ],
-    boostCategories: ['เบื้องหลัง & Vlog'],
+    directBoost: 42,
   },
   {
     triggers: ['เต้น', 'ท่าเต้น', 'ซ้อมเต้น', 'โคฟ', 'โคฟเวอร์', 'ชาเลนจ์', 'dance', 'dancing', 'choreo', 'choreography', 'challenge', 'cover'],
     keywords: [
-      'dance', 'performance', 'practice', 'challenge', 'เต้น', 'ซ้อม', 'fancam',
-      'monalisachallenge', 'trapuchallenge', 'bangchallenge', 'สอนที_challenge',
-      'รอsis_challenge', 'ลองกอด', 'stage', 'cover',
+      'dance',
+      'performance',
+      'practice',
+      'challenge',
+      'เต้น',
+      'ซ้อม',
+      'fancam',
+      'cover',
     ],
-    boostCategories: ['Challenge & Shorts', 'MV & Reaction'],
+    directBoost: 42,
   },
   {
     triggers: ['เพลง', 'ฟังเพลง', 'เอ็มวี', 'มิวสิก', 'ร้องเพลง', 'ซิงเกิล', 'mv', 'music', 'song', 'ost', 'single', 'audio', 'lyric'],
     keywords: [
-      'mv', 'official mv', 'music', 'song', 'ost', 'single', 'audio', 'lyric',
-      'fanchant', 'mona lisa', 'trap u', 'yes man', 'bang', 'โคตรชอบเลยอ่ะ',
-      'พูดไม่คิด', 'พูดไม่ฟัง', 'ยิ่งคบยิ่งไม่รัก', 'billionaire', 'swipe up',
-      'แค่อกยังไม่เท่าไหล่', 'อยากแชร์เรื่องราว', 'รอ sis', 'สอนที', 'ลองกอด',
-      'ล็อกเป้า', 'โซ๊ะ เดิ้น', 'season', 'performance', 'showcase', 'roll',
+      'official mv',
+      'mv',
+      'music',
+      'song',
+      'ost',
+      'single',
+      'audio',
+      'lyric',
+      'fanchant',
+      'mona lisa',
+      'trap u',
+      'yes man',
+      'bang',
+      'โคตรชอบเลยอ่ะ',
+      'พูดไม่คิด',
+      'พูดไม่ฟัง',
+      'ยิ่งคบยิ่งไม่รัก',
+      'billionaire',
+      'swipe up',
+      'แค่อกยังไม่เท่าไหล่',
+      'อยากแชร์เพลงรัก',
+      'รอ sis',
+      'สอนที',
+      'ลองกอด',
+      'ล็อกเป้า',
+      'โซ๊ะ เดิ้น',
+      'season',
     ],
     boostCategories: ['MV & Reaction'],
+    directBoost: 42,
   },
   {
     triggers: ['น่ารัก', 'อ้อน', 'ดื้อ', 'หมาเด็ก', 'หล่อ', 'ใจฟู', 'ละมุน', 'cute', 'adorable', 'sweet', 'lovely'],
     keywords: [
-      'น่ารัก', 'อ้อน', 'ดื้อ', 'ซน', 'หมาเด็ก', 'พี่สาว', 'birthday', 'happy',
-      'ลองกอด', '🐶', '🎀', '🥺', '💖', '❤️‍🩹', '✨', 'ติ่งแฟน',
+      'น่ารัก',
+      'อ้อน',
+      'ดื้อ',
+      'ซน',
+      'หมาเด็ก',
+      'พี่สาว',
+      '🐶',
+      '🎀',
+      '🥺',
+      '💖',
+      'ติ่งแฟน',
     ],
-    boostCategories: ['Challenge & Shorts', 'วาไรตี้ & พิเศษ'],
+    directBoost: 44,
   },
   {
-    triggers: ['กีฬา', 'บาส', 'บาสเกตบอล', 'แข่ง', 'แข่งขัน', 'เกม', 'ลุ้น', 'sport', 'basket', 'basketball', 'game', 'match'],
+    triggers: ['กีฬา', 'บาส', 'บาสเกตบอล', 'แข่ง', 'แข่งขัน', 'เกม', 'sport', 'basket', 'basketball', 'game', 'match'],
     keywords: [
-      'แข่ง', 'บาส', 'basket', '3 fight 3', 'เกม', 'game', 'ศึก', 'ลุ้น', 'ทาย',
-      'ลื้อตอบให้ไว', '⚽', '🏀', '⛹🏻‍♂️', '💪🏻',
+      'แข่ง',
+      'บาส',
+      'basket',
+      '3 fight 3',
+      'เกม',
+      'game',
+      'ศึก',
+      'ทาย',
+      'ลื้อตอบให้ไว',
+      '⚽',
+      '🏀',
+      '⛹🏻‍♂️',
     ],
-    boostCategories: ['วาไรตี้ & พิเศษ', 'เบื้องหลัง & Vlog'],
+    directBoost: 44,
   },
   {
     triggers: ['เบื้องหลัง', 'กองถ่าย', 'ซ้อม', 'คอนเสิร์ต', 'แฟนคอน', 'behind', 'bts', 'making', 'concert', 'fancon'],
     keywords: [
-      'behind the scenes', 'behind', 'documentary', 'making', 'practice', 'vlog',
-      'fancon', 'concert', 'mystic roll', 'the entertainer', 'thunder dome', 'light as one',
-      'สารคดี', 'เบื้องหลัง', 'ซ้อม',
+      'behind the scenes',
+      'behind',
+      'making',
+      'practice',
+      'fancon',
+      'concert',
+      'mystic roll',
+      'the entertainer',
+      'thunder dome',
+      'light as one',
+      'เบื้องหลัง',
+      'ซ้อม',
     ],
     boostCategories: ['เบื้องหลัง & Vlog'],
+    directBoost: 42,
   },
   {
-    triggers: ['รีแอค', 'รีแอคชั่น', 'ปฏิกิริยา', 'ดูคลิป', 'reaction', 'react'],
+    triggers: ['รีแอค', 'รีแอคชั่น', 'ปฏิกิริยา', 'reaction', 'react'],
     keywords: ['reaction', 'react', 'dice reaction', 'รีแอค'],
-    boostCategories: ['MV & Reaction'],
+    directBoost: 50,
   },
   {
-    triggers: ['ไลฟ์', 'ไลฟ์สด', 'ถ่ายทอดสด', 'live', 'stream', 'เทศกาล'],
-    keywords: ['live', 'showcase', 'fest', 'stage', 'concert', 'ไลฟ์', 'debut'],
+    triggers: ['ไลฟ์', 'ไลฟ์สด', 'ถ่ายทอดสด', 'live', 'stream'],
+    keywords: ['[live]', 'live', 'ไลฟ์'],
     boostCategories: ['ไลฟ์สด'],
+    directBoost: 44,
   },
   {
-    triggers: ['วันเกิด', 'แฮปปี้เบิร์ดเดย์', 'birthday', 'hbd', 'bd'],
-    keywords: ['birthday', 'happy', 'วันเกิด', '🎂', '🎀'],
+    triggers: ['วันเกิด', 'แฮปปี้เบิร์ดเดย์', 'birthday', 'hbd'],
+    keywords: ['birthday', 'happy', 'วันเกิด', '🎂'],
+    directBoost: 48,
   },
   {
-    triggers: ['ซับไทย', 'ซับอิ้ง', 'อังกฤษ', 'eng', 'sub', 'engsub'],
-    keywords: ['eng sub', 'engsub', 'sub'],
+    triggers: ['ซับไทย', 'ซับอิ้ง', 'อังกฤษ', 'eng sub', 'engsub', 'sub'],
+    keywords: ['eng sub', 'engsub'],
+    directBoost: 45,
   },
 ];
 
@@ -250,7 +378,7 @@ const MEMBER_AND_SONG_ALIASES: string[][] = [
   ['ชีส', 'cheese', 'cheesechayapol', 'chayapol'],
   ['มิน', 'min', 'minthanakrit', 'thanakrit'],
   ['สอนที', 'teach me', 'teachme', 'dicered'],
-  ['รอซิส', 'รอ sis', 'รอsis', 'sis', 'diceblue'],
+  ['รอซิส', 'รอ sis', 'รอsis', 'diceblue'],
   ['ลองกอด', 'smoke', 'diceblue_ลองกอด'],
   ['ล็อกเป้า', 'lock pao', 'lockpao'],
   ['โซ๊ะเดิ้น', 'โซ๊ะ เดิ้น', 'so dern', 'sodern'],
@@ -262,26 +390,64 @@ const MEMBER_AND_SONG_ALIASES: string[][] = [
   ['ซีซั่น', 'season'],
   ['พูดไม่คิด', 'พูดไม่'],
   ['แค่อกยังไม่เท่าไหล่', 'not that bad'],
-  ['อยากแชร์เรื่องราว', 'อยากแชร์รัก', 'your song', 'yoursong'],
+  ['อยากแชร์เพลงรัก', 'อยากแชร์เรื่องราว', 'your song', 'yoursong'],
   ['โมนาลิซ่า', 'mona lisa', 'monalisa'],
   ['แทรปยู', 'trap u', 'trapu'],
   ['เยสแมน', 'yes man', 'yesman'],
   ['แบง', 'bang'],
-  ['สารคดี', 'documentary', 'the documentary'],
+  ['สารคดี', 'documentary'],
   ['วล็อก', 'วล็อค', 'vlog', 'dice_vlog'],
   ['โรลลิ่ง', 'rolling of the dice', 'the first roll'],
   ['เดบิวต์', 'เดบิ้ว', 'debut', 'debut showcase'],
-  ['ไดซ์', 'dice', 'sonray', 'dice_sonray', 'sonraymusic'],
   ['บัส', 'bus', 'becauseofyouishine'],
   ['แกลชานี่', 'galchanie'],
 ];
 
+const ASCII_ONLY_RE = /^[a-z0-9\s]+$/;
+
 function normalizeText(input: string): string {
   return input
     .toLowerCase()
-    .replace(/[#@[\](){}'"`.,!?:;_/|\\~^*+=<>-]+/g, ' ')
+    .replace(/[#@&[\](){}'"`.,!?:;_/|\\~^*+=<>-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesTermInText(normText: string, words: string[], term: string): { matched: boolean; exactWord: boolean } {
+  if (!term) return { matched: false, exactWord: false };
+
+  if (words.includes(term)) {
+    return { matched: true, exactWord: true };
+  }
+
+  // Multi-word phrase check with word boundaries for ASCII
+  if (term.includes(' ')) {
+    if (ASCII_ONLY_RE.test(term)) {
+      const re = new RegExp(`(?:^|\\s)${escapeRegExp(term)}(?:$|\\s)`);
+      return { matched: re.test(normText), exactWord: true };
+    }
+    return { matched: normText.includes(term), exactWord: true };
+  }
+
+  // Short ASCII tokens (<= 5 chars like "min", "apo", "doc", "mv") MUST match full word only,
+  // never inside unrelated words like "mini", "tadapop", "maddoc", "coming".
+  if (ASCII_ONLY_RE.test(term)) {
+    if (term.length <= 5) {
+      return { matched: false, exactWord: false };
+    }
+    return { matched: normText.includes(term), exactWord: false };
+  }
+
+  // Thai words (no spaces between words in Thai)
+  if (term.length >= 2 && normText.includes(term)) {
+    return { matched: true, exactWord: false };
+  }
+
+  return { matched: false, exactWord: false };
 }
 
 function levenshtein(a: string, b: string): number {
@@ -313,39 +479,46 @@ function levenshtein(a: string, b: string): number {
 function expandAliases(token: string): string[] {
   const out = new Set<string>([token]);
   for (const group of MEMBER_AND_SONG_ALIASES) {
-    if (group.some((alias) => alias === token || (token.length >= 3 && alias.includes(token)))) {
+    if (group.some((alias) => alias === token)) {
       for (const alias of group) out.add(alias);
     }
   }
   return Array.from(out);
 }
 
-function collectConceptMatches(normQuery: string, allTokens: string[]): ConceptRule[] {
+function collectConceptMatches(normQuery: string, rawTokens: string[]): ConceptRule[] {
   const matched: ConceptRule[] = [];
   for (const rule of CONCEPT_RULES) {
-    const hit = rule.triggers.some(
-      (trig) =>
-        normQuery.includes(trig) ||
-        allTokens.some((tok) => tok === trig || (tok.length >= 2 && trig.includes(tok)))
-    );
+    const hit = rule.triggers.some((trig) => {
+      if (rawTokens.includes(trig)) return true;
+      if (trig.includes(' ')) {
+        return normQuery.includes(trig);
+      }
+      if (ASCII_ONLY_RE.test(trig)) {
+        const re = new RegExp(`(?:^|\\s)${escapeRegExp(trig)}(?:$|\\s)`);
+        return re.test(normQuery);
+      }
+      // Thai trigger inside joined Thai query (e.g. "เพลงรัก" contains "เพลง")
+      return trig.length >= 3 && normQuery.includes(trig);
+    });
     if (hit) matched.push(rule);
   }
   return matched;
 }
 
-export const QUICK_SEARCH_PRESETS: { label: string; query: string }[] = [
-  { label: 'DOCUMENTARY ทั้งหมด', query: 'DOCUMENTARY ทั้งหมด' },
-  { label: 'VLOG ทั้งหมด', query: 'VLOG ทั้งหมด' },
-  { label: 'ตั้งแต่เดบิวต์ & คลิปเก่า', query: 'ตั้งแต่เดบิวต์ คลิปเก่า' },
-  { label: 'ROLLING OF THE DICE (ยุคแรก)', query: 'ROLLING OF THE DICE' },
-  { label: 'ตลก & วาไรตี้', query: 'ตลก' },
-  { label: 'DICE TO MEET YOU', query: 'DICE TO MEET YOU' },
-  { label: 'MV & เพลงทั้งหมด', query: 'MV เพลง' },
-  { label: 'กิน & อาหาร', query: 'กิน อร่อย' },
-  { label: 'ผี & บ้านผีสิง', query: 'ผี' },
-  { label: 'เต้น & Challenge', query: 'เต้น Challenge' },
-  { label: 'เบื้องหลัง & Fancon', query: 'เบื้องหลัง Fancon' },
-  { label: 'หมาเด็ก & อ้อน', query: 'หมาเด็ก อ้อน' },
+export const QUICK_SEARCH_PRESETS: { label: string; labelEn: string; query: string }[] = [
+  { label: 'DOCUMENTARY ทั้งหมด', labelEn: 'All DOCUMENTARY', query: 'DOCUMENTARY ทั้งหมด' },
+  { label: 'VLOG ทั้งหมด', labelEn: 'All VLOGs', query: 'VLOG ทั้งหมด' },
+  { label: 'ตั้งแต่เดบิวต์ & คลิปเก่า', labelEn: 'Debut & Old Clips', query: 'ตั้งแต่เดบิวต์ คลิปเก่า' },
+  { label: 'ROLLING OF THE DICE (ยุคแรก)', labelEn: 'ROLLING OF THE DICE (Early Era)', query: 'ROLLING OF THE DICE' },
+  { label: 'ตลก & วาไรตี้', labelEn: 'Funny & Variety', query: 'ตลก' },
+  { label: 'DICE TO MEET YOU', labelEn: 'DICE TO MEET YOU', query: 'DICE TO MEET YOU' },
+  { label: 'MV & เพลงทั้งหมด', labelEn: 'MV & Songs', query: 'MV เพลง' },
+  { label: 'กิน & อาหาร', labelEn: 'Food & Eating', query: 'กิน อร่อย' },
+  { label: 'ผี & บ้านผีสิง', labelEn: 'Ghost & Haunted', query: 'ผี' },
+  { label: 'เต้น & Challenge', labelEn: 'Dance & Challenge', query: 'เต้น Challenge' },
+  { label: 'เบื้องหลัง & Fancon', labelEn: 'Behind & Fancon', query: 'เบื้องหลัง Fancon' },
+  { label: 'หมาเด็ก & อ้อน', labelEn: 'Cute & Sweet', query: 'หมาเด็ก อ้อน' },
 ];
 
 export function scoreVideoMatch(video: VideoItem, rawQuery: string): number {
@@ -357,48 +530,67 @@ export function scoreVideoMatch(video: VideoItem, rawQuery: string): number {
   const normCategory = normalizeText(video.category);
   const normPublished = normalizeText(video.publishedAgo);
   const titleWords = normTitle.split(' ').filter(Boolean);
+  const categoryWords = normCategory.split(' ').filter(Boolean);
+  const publishedWords = normPublished.split(' ').filter(Boolean);
   const rawTokens = normQuery.split(' ').filter(Boolean);
 
-  // Concept matching uses full query + raw tokens before stripping modifier/filler words
   const conceptRules = collectConceptMatches(normQuery, rawTokens);
 
   const meaningfulTokens = rawTokens.filter((t) => !QUERY_FILLER_WORDS.has(t));
   const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+  const nonEraTokens = tokens.filter((t) => !ERA_TRIGGER_WORDS.has(t));
+  const hasTopicBeyondEra =
+    nonEraTokens.length > 0 || conceptRules.some((r) => !r.isEraRule);
   const cleanedPhrase = tokens.join(' ');
 
   let score = 0;
 
   // 1. Direct exact phrase match in title (full query or filler-stripped phrase)
-  if (normTitle.includes(normQuery)) {
-    score += 160;
+  const fullPhraseMatch = matchesTermInText(normTitle, titleWords, normQuery);
+  const cleanPhraseMatch = cleanedPhrase
+    ? matchesTermInText(normTitle, titleWords, cleanedPhrase)
+    : { matched: false, exactWord: false };
+
+  let phraseMatched = false;
+  if (fullPhraseMatch.matched) {
+    score += 170;
     if (normTitle.startsWith(normQuery)) score += 25;
-  } else if (cleanedPhrase && normTitle.includes(cleanedPhrase)) {
-    score += 130;
+    phraseMatched = true;
+  } else if (cleanPhraseMatch.matched && (!hasTopicBeyondEra || !ERA_TRIGGER_WORDS.has(cleanedPhrase))) {
+    score += 140;
     if (normTitle.startsWith(cleanedPhrase)) score += 25;
+    phraseMatched = true;
   }
 
   // 2. Direct token + alias + fuzzy matching
   let matchedTokenCount = 0;
+  let matchedNonEraNonGenericCount = 0;
+
   for (const token of tokens) {
+    if (tokens.length > 1 && token.length === 1) continue;
+
     const variants = expandAliases(token);
     let bestTokenScore = 0;
 
     for (const variant of variants) {
       const isPrimary = variant === token;
-      const weight = isPrimary ? 1 : 0.88;
+      const weight = isPrimary ? 1 : 0.9;
 
-      if (normTitle.includes(variant)) {
-        const wordExact = titleWords.includes(variant);
-        bestTokenScore = Math.max(bestTokenScore, (wordExact ? 52 : 38) * weight);
-      } else if (normCategory.includes(variant) || normPublished.includes(variant)) {
-        bestTokenScore = Math.max(bestTokenScore, 26 * weight);
-      } else if (isPrimary && token.length >= 3) {
-        const maxDist = token.length >= 6 ? 2 : 1;
+      const titleHit = matchesTermInText(normTitle, titleWords, variant);
+      if (titleHit.matched) {
+        bestTokenScore = Math.max(bestTokenScore, (titleHit.exactWord ? 56 : 40) * weight);
+      } else if (
+        matchesTermInText(normCategory, categoryWords, variant).matched ||
+        matchesTermInText(normPublished, publishedWords, variant).matched
+      ) {
+        bestTokenScore = Math.max(bestTokenScore, 24 * weight);
+      } else if (isPrimary && token.length >= 4) {
+        const maxDist = token.length >= 7 ? 2 : 1;
         for (const word of titleWords) {
           if (Math.abs(word.length - token.length) > maxDist) continue;
           const dist = levenshtein(token, word);
           if (dist <= maxDist) {
-            bestTokenScore = Math.max(bestTokenScore, dist === 1 ? 24 : 15);
+            bestTokenScore = Math.max(bestTokenScore, dist === 1 ? 26 : 16);
             break;
           }
         }
@@ -407,57 +599,88 @@ export function scoreVideoMatch(video: VideoItem, rawQuery: string): number {
 
     if (bestTokenScore > 0) {
       matchedTokenCount++;
+      if (!ERA_TRIGGER_WORDS.has(token) && token !== 'dice') {
+        matchedNonEraNonGenericCount++;
+      }
       score += bestTokenScore;
     }
   }
 
   if (tokens.length > 1 && matchedTokenCount === tokens.length) {
-    score += 55;
+    score += 65;
   }
 
-  // 3. Semantic concept/intent cluster expansion (e.g. "DOCUMENTARY", "ตั้งแต่เดบิวต์", "ตลก", "กิน", "ผี")
-  let conceptHits = 0;
+  // 3. Semantic concept/intent cluster expansion
+  let nonEraConceptHits = 0;
+  let eraConceptHits = 0;
   let wantsOlderEra = false;
 
   for (const rule of conceptRules) {
-    if (rule.preferOlderEra) {
+    if (rule.isEraRule) {
       wantsOlderEra = true;
     }
+
     let ruleKeywordMatched = false;
     for (const kw of rule.keywords) {
-      if (rawTitleLower.includes(kw) || normTitle.includes(kw)) {
-        score += rule.directBoost ?? 34;
-        conceptHits++;
+      const hitInTitle = ASCII_ONLY_RE.test(kw)
+        ? matchesTermInText(normTitle, titleWords, kw).matched
+        : rawTitleLower.includes(kw) || normTitle.includes(kw);
+
+      if (hitInTitle) {
+        score += rule.directBoost ?? 36;
+        if (rule.isEraRule) {
+          eraConceptHits++;
+        } else {
+          nonEraConceptHits++;
+        }
         ruleKeywordMatched = true;
       }
     }
-    if ((ruleKeywordMatched || matchedTokenCount > 0) && rule.boostCategories?.includes(video.category)) {
-      score += 22;
+
+    if (
+      (ruleKeywordMatched || matchedNonEraNonGenericCount > 0) &&
+      rule.boostCategories?.includes(video.category)
+    ) {
+      score += 20;
     }
   }
 
-  // 4. Era matching for old / debut queries using YouTube age metadata ("2 ปีที่แล้ว", "1 ปีที่แล้ว")
+  // 4. Era scoring:
+  // If user asked for a topic + old/debut (e.g. "VLOG เก่า", "MV เดบิวต์"),
+  // require the topic itself to match FIRST, then boost older clips.
+  if (hasTopicBeyondEra && nonEraTokens.length > 0) {
+    if (!phraseMatched && matchedNonEraNonGenericCount === 0 && nonEraConceptHits === 0) {
+      return 0;
+    }
+  }
+
   if (wantsOlderEra) {
-    if (normPublished.includes('2 ป')) {
+    if (normPublished.includes('2 ป') || normPublished.includes('2 year')) {
       score += 58;
-      conceptHits++;
-    } else if (normPublished.includes('1 ป')) {
-      score += 24;
-      conceptHits++;
+      eraConceptHits++;
+    } else if (normPublished.includes('1 ป') || normPublished.includes('1 year')) {
+      score += 22;
+      eraConceptHits++;
     }
   }
 
-  // Require strong relevance if query had specific multi-token terms like "rolling of the dice"
-  if (tokens.length > 1 && matchedTokenCount === 1 && tokens.includes('dice') && conceptHits === 0) {
+  // Require strong relevance if multi-token query only matched generic channel name "dice"
+  if (
+    tokens.length > 1 &&
+    !phraseMatched &&
+    matchedNonEraNonGenericCount === 0 &&
+    nonEraConceptHits === 0 &&
+    eraConceptHits === 0
+  ) {
     return 0;
   }
 
-  if (matchedTokenCount === 0 && conceptHits === 0) {
+  if (matchedTokenCount === 0 && nonEraConceptHits === 0 && eraConceptHits === 0) {
     return 0;
   }
 
-  // 5. Mild popularity tie-breaker so iconic clips surface cleanly
-  score += Math.log10(Math.max(1, video.viewsCount) + 1) * 3;
+  // 5. Mild popularity tie-breaker
+  score += Math.log10(Math.max(1, video.viewsCount) + 1) * 2.5;
 
   return score;
 }
@@ -469,7 +692,7 @@ export function rankVideosByQuery(videos: VideoItem[], rawQuery: string): VideoI
   const scored: { video: VideoItem; score: number }[] = [];
   for (const video of videos) {
     const score = scoreVideoMatch(video, trimmed);
-    if (score >= 28) {
+    if (score >= 30) {
       scored.push({ video, score });
     }
   }
