@@ -9,14 +9,30 @@ export function translateCategory(category: VideoCategory, lang: Language): stri
       return 'All';
     case 'MV & Reaction':
       return 'MV & Reaction';
-    case 'เบื้องหลัง & Vlog':
-      return 'Behind & Vlog';
-    case 'Challenge & Shorts':
-      return 'Challenge & Shorts';
-    case 'ไลฟ์สด':
-      return 'Live';
+    case 'Studio Recording':
+      return 'Studio Recording';
+    case 'Album DICEary':
+      return 'Album DICEary';
+    case 'DICE YEAR ONE':
+      return 'DICE YEAR ONE';
+    case 'Stage & Concert':
+      return 'Stage & Concert';
+    case 'Dance & Practice':
+      return 'Dance & Practice';
+    case 'VLOG':
+      return 'VLOG';
+    case 'Documentary':
+      return 'Documentary';
+    case 'เบื้องหลัง (Behind)':
+      return 'Behind The Scenes';
+    case 'DICE PLAYLIST':
+      return 'DICE PLAYLIST';
     case 'วาไรตี้ & พิเศษ':
       return 'Variety & Special';
+    case 'ไลฟ์สด':
+      return 'Live';
+    case 'Challenge & Shorts':
+      return 'Challenge & Shorts';
     default:
       return category;
   }

@@ -28,7 +28,7 @@ const SECTIONS_TH: {
     title: 'ขอบเขตและวัตถุประสงค์ของเว็บไซต์ DICETUBE',
     icon: <ShieldCheck className="w-5 h-5 text-[#FF0033]" />,
     points: [
-      `DICETUBE เป็นเว็บศูนย์รวมสื่อและระบบค้นหาวิดีโอที่ซิงค์ข้อมูลจากช่อง YouTube ทางการของศิลปินวง DICE (${DICE_YOUTUBE_HANDLE}) เพียงช่องเดียว ครอบคลุมตั้งแต่วิดีโอเดบิวต์ Shorts ไลฟ์สด Vlog และ Documentary จนถึงปัจจุบัน`,
+      `DICETUBE เป็นเว็บศูนย์รวมสื่อและระบบค้นหาวิดีโอที่ซิงค์ข้อมูลจากช่อง YouTube ทางการของศิลปินวง DICE (${DICE_YOUTUBE_HANDLE}) และผลงานเฉพาะของวง DICE บนช่องค่าย TADA LABELS (@tadalabels) รวมถึง BUSDICE และ SONRAY SHOWCASE เฉพาะของวง DICE`,
       'เว็บไซต์นี้จัดทำขึ้นเพื่อให้แฟนคลับและผู้สนใจสามารถค้นหา คัดกรองตามแนวคลิป ยุคสมัย และติดตามผลงานของวง DICE ได้สะดวกและเป็นระเบียบมากยิ่งขึ้น โดยไม่คิดค่าบริการใด ๆ',
     ],
   },
@@ -90,7 +90,7 @@ const SECTIONS_EN: {
     title: 'Purpose and Scope of DICETUBE',
     icon: <ShieldCheck className="w-5 h-5 text-[#FF0033]" />,
     points: [
-      `DICETUBE is a dedicated media index and search hub synced exclusively from the official DICE YouTube channel (${DICE_YOUTUBE_HANDLE}), covering debut releases, Shorts, live streams, Vlogs, and Documentaries through the present.`,
+      `DICETUBE is a dedicated media index and search hub synced exclusively from the official DICE YouTube channel (${DICE_YOUTUBE_HANDLE}) and DICE-specific releases on TADA LABELS (@tadalabels), including BUSDICE collaborations and DICE performances at SONRAY SHOWCASE.`,
       'This site is provided free of charge to help fans and viewers browse, search by vibe or era, and follow DICE releases in one organized place.',
     ],
   },
@@ -154,7 +154,7 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({
         <button
           type="button"
           onClick={onBackHome}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{isEn ? 'Back to Home' : 'กลับหน้าแรก'}</span>
@@ -163,26 +163,26 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({
           href="https://prizefordice.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium text-zinc-700 dark:text-zinc-200 bg-white/55 hover:bg-white/85 dark:bg-white/5 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/60 dark:border-white/15 transition-colors"
         >
           <span>{isEn ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}</span>
           <ExternalLink className="w-3.5 h-3.5 opacity-70" />
         </a>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#181818] p-6 sm:p-8 mb-6">
+      <div className="rounded-2xl border border-purple-200/60 dark:border-white/10 bg-white/65 dark:bg-white/[0.06] backdrop-blur-xl p-6 sm:p-8 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#FF0033]">
-              DICETUBE · {DICE_YOUTUBE_HANDLE}
+              DICETUBE · {DICE_YOUTUBE_HANDLE} · @tadalabels
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
               {isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (Terms of Service)'}
             </h1>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
               {isEn
-                ? `Usage terms for the official DICE (${DICE_YOUTUBE_HANDLE}) video archive hub · Last updated December 1, 2026`
-                : `ข้อตกลงการใช้งานสำหรับเว็บศูนย์รวมสื่อวง DICE จากช่อง YouTube ทางการ ${DICE_YOUTUBE_HANDLE} · อัปเดตล่าสุด 1 ธันวาคม 2026`}
+                ? `Usage terms for the official DICE (${DICE_YOUTUBE_HANDLE} & TADA LABELS) video archive hub · Last updated December 2, 2026`
+                : `ข้อตกลงการใช้งานสำหรับเว็บศูนย์รวมสื่อวง DICE (${DICE_YOUTUBE_HANDLE} และเฉพาะผลงานของ DICE บนช่อง TADA LABELS) · อัปเดตล่าสุด 2 ธันวาคม 2026`}
             </p>
           </div>
           <a
@@ -201,7 +201,7 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({
         {sections.map((sec) => (
           <section
             key={sec.number}
-            className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141414] p-5 sm:p-6"
+            className="rounded-2xl border border-purple-200/50 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-md p-5 sm:p-6"
           >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-9 h-9 rounded-xl bg-red-500/10 dark:bg-red-500/15 flex items-center justify-center shrink-0">
@@ -223,7 +223,7 @@ export const TermsOfServiceView: React.FC<TermsOfServiceViewProps> = ({
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#181818] p-5 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="mt-6 rounded-2xl border border-purple-200/50 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-md p-5 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
         <span>
           {isEn
             ? 'Using the embedded YouTube Player on this site is also subject to the YouTube Terms of Service.'

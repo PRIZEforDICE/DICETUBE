@@ -6,10 +6,18 @@ export const DICE_YOUTUBE_HANDLE = '@dice.sonray';
 export const CATEGORIES: VideoCategory[] = [
   'ทั้งหมด',
   'MV & Reaction',
-  'เบื้องหลัง & Vlog',
-  'Challenge & Shorts',
-  'ไลฟ์สด',
+  'Studio Recording',
+  'Album DICEary',
+  'DICE YEAR ONE',
+  'Stage & Concert',
+  'Dance & Practice',
+  'VLOG',
+  'Documentary',
+  'เบื้องหลัง (Behind)',
+  'DICE PLAYLIST',
   'วาไรตี้ & พิเศษ',
+  'ไลฟ์สด',
+  'Challenge & Shorts',
 ];
 
 export const INITIAL_DICE_CHANNEL: Channel = {

@@ -12,6 +12,12 @@ import {
   RefreshCw,
   X,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ArrowUpDown,
+  Check,
+  Info,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -26,6 +32,7 @@ import { VideoCard } from './components/VideoCard';
 import { WatchView } from './components/WatchView';
 import { ChannelAvatar } from './components/ChannelAvatar';
 import { TermsOfServiceView } from './components/TermsOfServiceView';
+import { FloatingDiceBackground } from './components/FloatingDiceBackground';
 import { rankVideosByQuery } from './utils/searchAlgorithm';
 import { Language, translateCategory } from './i18n/translations';
 
@@ -34,7 +41,7 @@ const PAGE_BATCH_SIZE = 48;
 type SortMode = 'newest' | 'oldest' | 'popular';
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<Language>(() => {
     try {
       const saved = window.localStorage.getItem('dicetube_lang');
@@ -45,6 +52,7 @@ export default function App() {
   });
   const isEn = lang === 'en';
   const [channel, setChannel] = useState<Channel>(INITIAL_DICE_CHANNEL);
+  const [extraChannels, setExtraChannels] = useState<Channel[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [archiveStats, setArchiveStats] = useState({
     totalCount: 0,
@@ -73,6 +81,11 @@ export default function App() {
   const [historyIds, setHistoryIds] = useState<string[]>([]);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -116,6 +129,9 @@ export default function App() {
           ...data.channel,
           handle: DICE_YOUTUBE_HANDLE,
         });
+      }
+      if (Array.isArray(data.channels)) {
+        setExtraChannels(data.channels);
       }
       if (data.stats) {
         setArchiveStats(data.stats);
@@ -179,7 +195,66 @@ export default function App() {
     setVisibleLimit(PAGE_BATCH_SIZE);
   }, [activeSection, activeCategory, sortMode, searchQuery]);
 
-  const channelsMap = useMemo(() => ({ [channel.id]: channel }), [channel]);
+  const updateCategoryScrollButtons = useCallback(() => {
+    const el = categoryScrollRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    if (activeSection !== 'home') return;
+    updateCategoryScrollButtons();
+    const el = categoryScrollRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('resize', updateCategoryScrollButtons);
+    const timer = window.setTimeout(updateCategoryScrollButtons, 80);
+
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('resize', updateCategoryScrollButtons);
+      window.clearTimeout(timer);
+    };
+  }, [activeSection, lang, sidebarCollapsed, watchingVideoId, updateCategoryScrollButtons]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) {
+        setSortMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSortMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const channelsMap = useMemo(() => {
+    const map: Record<string, Channel> = { [channel.id]: channel };
+    for (const ch of extraChannels) {
+      map[ch.id] = ch.id === channel.id ? { ...ch, handle: DICE_YOUTUBE_HANDLE } : ch;
+    }
+    return map;
+  }, [channel, extraChannels]);
 
   const watchingVideo = useMemo(
     () => videos.find((v) => v.id === watchingVideoId) ?? null,
@@ -432,47 +507,67 @@ export default function App() {
       );
     }
 
+    const sessionNotice = (
+      <div className="mb-5 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex items-center gap-2.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+        <Info className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
+        <span>
+          {isEn
+            ? 'Watch History, Watch Later, and Liked Videos are not saved whenever you leave the website. We apologize for the inconvenience.'
+            : 'ประวัติการรับชม ดูภายหลัง วิดีโอที่ชอบ จะไม่ถูกบันทึกทุกครั้งที่ออกจากเว็บไซต์ ขออภัยในความไม่สะดวก'}
+        </span>
+      </div>
+    );
+
     if (activeSection === 'history') {
       return (
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <HistoryIcon className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
-            <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-              {isEn ? 'Watch History' : 'ประวัติการเข้าชม'}
-            </h1>
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <HistoryIcon className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
+              <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
+                {isEn ? 'Watch History' : 'ประวัติการเข้าชม'}
+              </h1>
+            </div>
+            {historyIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setHistoryIds([])}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Clear all history' : 'ล้างประวัติทั้งหมด'}</span>
+              </button>
+            )}
           </div>
-          {historyIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHistoryIds([])}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Clear all history' : 'ล้างประวัติทั้งหมด'}</span>
-            </button>
-          )}
+          {sessionNotice}
         </div>
       );
     }
 
     if (activeSection === 'watch-later') {
       return (
-        <div className="mb-5 flex items-center gap-2.5">
-          <Clock className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-            {isEn ? 'Watch Later' : 'ดูภายหลัง'}
-          </h1>
+        <div>
+          <div className="mb-3 flex items-center gap-2.5">
+            <Clock className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
+              {isEn ? 'Watch Later' : 'ดูภายหลัง'}
+            </h1>
+          </div>
+          {sessionNotice}
         </div>
       );
     }
 
     if (activeSection === 'liked') {
       return (
-        <div className="mb-5 flex items-center gap-2.5">
-          <ThumbsUp className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-            {isEn ? 'Liked Videos' : 'วิดีโอที่ชอบ'}
-          </h1>
+        <div>
+          <div className="mb-3 flex items-center gap-2.5">
+            <ThumbsUp className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
+              {isEn ? 'Liked Videos' : 'วิดีโอที่ชอบ'}
+            </h1>
+          </div>
+          {sessionNotice}
         </div>
       );
     }
@@ -481,7 +576,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0F0F0F] text-zinc-900 dark:text-[#F1F1F1]">
+    <div className="min-h-screen relative text-zinc-900 dark:text-[#F1F1F1]">
+      <FloatingDiceBackground />
+      <div className="relative z-10">
       <TopBar
         searchQuery={searchQuery}
         onSearchChange={(q) => {
@@ -590,7 +687,7 @@ export default function App() {
             <div className="px-4 sm:px-6 pb-14">
               {/* Official Channel Header on Home */}
               {activeSection === 'home' && !searchQuery.trim() && (
-                <div className="pt-5 pb-4 mb-2 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+                <div className="mt-4 px-4 sm:px-5 py-4 mb-2 rounded-2xl bg-white/55 dark:bg-white/[0.04] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <ChannelAvatar channel={channel} size="lg" />
                     <div className="min-w-0">
@@ -601,7 +698,7 @@ export default function App() {
                         <CheckCircle2 className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
                       </div>
                       <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 tabular-nums">
-                        {channel.handle}
+                        {channel.handle} & @tadalabels (DICE)
                         {videos.length > 0 &&
                           (isEn ? (
                             <>
@@ -640,61 +737,130 @@ export default function App() {
                 activeSection === 'videos' ||
                 activeSection === 'shorts' ||
                 activeSection === 'live') && (
-                <div className="sticky top-14 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/95 dark:bg-[#0F0F0F]/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+                <div className="sticky top-14 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/55 dark:bg-[#141020]/65 backdrop-blur-xl border-b border-purple-200/35 dark:border-white/[0.06] flex items-center justify-between gap-2.5 flex-nowrap">
                   {activeSection === 'home' ? (
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                      {CATEGORIES.map((category) => {
-                        const active = activeCategory === category;
-                        return (
+                    <div className="relative flex-1 min-w-0 flex items-center">
+                      {canScrollLeft && (
+                        <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center pr-3">
                           <button
-                            key={category}
                             type="button"
-                            onClick={() => setActiveCategory(category)}
-                            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-zinc-900 text-white dark:bg-[#F1F1F1] dark:text-zinc-900'
-                                : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-[#272727] dark:text-[#F1F1F1] dark:hover:bg-[#3F3F3F]'
-                            }`}
+                            onClick={() => {
+                              categoryScrollRef.current?.scrollBy({ left: -260, behavior: 'smooth' });
+                            }}
+                            aria-label={isEn ? 'Scroll categories left' : 'เลื่อนเมนูไปทางซ้าย'}
+                            className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#221c33]/90 backdrop-blur-md border border-purple-200/70 dark:border-white/15 shadow-sm flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#2e2644] cursor-pointer"
                           >
-                            {translateCategory(category, lang)}
+                            <ChevronLeft className="w-4 h-4" />
                           </button>
-                        );
-                      })}
+                        </div>
+                      )}
+
+                      <div
+                        ref={categoryScrollRef}
+                        onScroll={updateCategoryScrollButtons}
+                        className="flex items-center gap-2 overflow-x-auto scroll-smooth no-scrollbar w-full py-0.5"
+                      >
+                        {CATEGORIES.map((category) => {
+                          const active = activeCategory === category;
+                          return (
+                            <button
+                              key={category}
+                              type="button"
+                              onClick={() => setActiveCategory(category)}
+                              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer backdrop-blur-md border ${
+                                active
+                                  ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-[#F1F1F1] dark:border-[#F1F1F1] dark:text-zinc-900'
+                                  : 'bg-white/60 border-purple-200/50 text-zinc-800 hover:bg-white/85 dark:bg-white/10 dark:border-white/10 dark:text-[#F1F1F1] dark:hover:bg-white/20'
+                              }`}
+                            >
+                              {translateCategory(category, lang)}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {canScrollRight && (
+                        <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center pl-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              categoryScrollRef.current?.scrollBy({ left: 260, behavior: 'smooth' });
+                            }}
+                            aria-label={isEn ? 'Scroll categories right' : 'เลื่อนเมนูไปทางขวา'}
+                            className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#221c33]/90 backdrop-blur-md border border-purple-200/70 dark:border-white/15 shadow-sm flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#2e2644] cursor-pointer"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div />
                   )}
 
-                  {/* Sort buttons */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {[
-                      {
-                        id: 'newest',
-                        label: searchQuery.trim()
-                          ? isEn
-                            ? 'Most relevant'
-                            : 'ตรงที่สุด'
-                          : isEn
-                            ? 'Latest'
-                            : 'ล่าสุด',
-                      },
-                      { id: 'oldest', label: isEn ? 'Oldest first' : 'ตั้งแต่คลิปแรก' },
+                  {/* Combined Sort Dropdown: ล่าสุด · ยอดนิยม · เก่าสุด */}
+                  {(() => {
+                    const sortOptions: { id: SortMode; label: string }[] = [
+                      { id: 'newest', label: isEn ? 'Latest' : 'ล่าสุด' },
                       { id: 'popular', label: isEn ? 'Popular' : 'ยอดนิยม' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setSortMode(opt.id as SortMode)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                          sortMode === opt.id
-                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                            : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
+                      { id: 'oldest', label: isEn ? 'Oldest' : 'เก่าสุด' },
+                    ];
+                    const currentSortLabel =
+                      sortOptions.find((o) => o.id === sortMode)?.label ??
+                      (isEn ? 'Latest' : 'ล่าสุด');
+
+                    return (
+                      <div ref={sortDropdownRef} className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setSortMenuOpen((o) => !o)}
+                          aria-expanded={sortMenuOpen}
+                          aria-haspopup="listbox"
+                          className="h-9 px-3 rounded-lg bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/60 dark:border-white/15 text-zinc-900 dark:text-[#F1F1F1] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <ArrowUpDown className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-300" />
+                          <span>{currentSortLabel}</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-zinc-500 transition-transform ${
+                              sortMenuOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {sortMenuOpen && (
+                          <div
+                            role="listbox"
+                            aria-label={isEn ? 'Sort videos' : 'เรียงลำดับวิดีโอ'}
+                            className="absolute right-0 mt-1.5 w-36 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-xl py-1 z-40"
+                          >
+                            {sortOptions.map((opt) => {
+                              const selected = sortMode === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={selected}
+                                  onClick={() => {
+                                    setSortMode(opt.id);
+                                    setSortMenuOpen(false);
+                                  }}
+                                  className={`w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                    selected
+                                      ? 'bg-zinc-100 dark:bg-zinc-700/70 font-semibold text-zinc-900 dark:text-white'
+                                      : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-700/40'
+                                  }`}
+                                >
+                                  <span>{opt.label}</span>
+                                  {selected && <Check className="w-4 h-4 text-[#FF0033]" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -835,7 +1001,7 @@ export default function App() {
                             <VideoCard
                               key={video.id}
                               video={video}
-                              channel={channel}
+                              channel={channelsMap[video.channelId] ?? channel}
                               onSelect={handleOpenVideo}
                               onSelectChannel={() => handleGoHome()}
                               isSavedWatchLater={watchLaterIds.includes(video.id)}
@@ -856,7 +1022,7 @@ export default function App() {
                     {activeSection === 'home' &&
                       (searchQuery.trim().length > 0 || activeCategory === 'Challenge & Shorts') &&
                       separatedShorts.length > 0 && (
-                        <section className="mt-10 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/80">
+                        <section className="mt-10 pt-8 border-t border-purple-200/50 dark:border-white/10">
                           <div className="flex items-center justify-between gap-3 mb-4">
                             <div className="flex items-center gap-2">
                               <Zap className="w-5 h-5 text-[#FF0033]" />
@@ -869,7 +1035,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleSelectSection('shorts')}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-zinc-900 dark:text-zinc-100 transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <span>{isEn ? 'View all Shorts' : 'ดู Shorts ทั้งหมด'}</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -881,7 +1047,7 @@ export default function App() {
                               <VideoCard
                                 key={shortItem.id}
                                 video={shortItem}
-                                channel={channel}
+                                channel={channelsMap[shortItem.channelId] ?? channel}
                                 onSelect={handleOpenVideo}
                                 onSelectChannel={() => handleGoHome()}
                                 isSavedWatchLater={watchLaterIds.includes(shortItem.id)}
@@ -914,7 +1080,7 @@ export default function App() {
                               )
                             )
                           }
-                          className="px-6 py-2.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-semibold transition-colors cursor-pointer"
+                          className="px-6 py-2.5 rounded-full bg-white/70 hover:bg-white/95 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/60 dark:border-white/15 text-sm font-semibold transition-colors cursor-pointer"
                         >
                           {isEn ? 'Load more' : 'โหลดเพิ่มเติม'}
                         </button>
@@ -923,34 +1089,42 @@ export default function App() {
                   </>
                 )}
 
-                <footer className="mt-12 pt-5 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-                  <span>
-                    {isEn
-                      ? `DICETUBE · Official archive for ${DICE_YOUTUBE_HANDLE}`
-                      : `DICETUBE · ศูนย์รวมสื่อทางการ ${DICE_YOUTUBE_HANDLE}`}
-                  </span>
-                  <div className="flex items-center gap-4">
-                    <a
-                      href="https://prizefordice.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4"
-                    >
-                      {isEn ? 'Back to Website (prizefordice.com)' : 'กลับสู่เว็บไซต์ (prizefordice.com)'}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSection('terms')}
-                      className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4 cursor-pointer"
-                    >
-                      {isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (Terms of Service)'}
-                    </button>
+                <footer className="mt-12 pt-5 border-t border-purple-200/50 dark:border-white/10 space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span>
+                      {isEn
+                        ? `DICETUBE · Official archive for ${DICE_YOUTUBE_HANDLE} & @tadalabels (DICE)`
+                        : `DICETUBE · ศูนย์รวมสื่อทางการ ${DICE_YOUTUBE_HANDLE} และเฉพาะผลงาน DICE บน @tadalabels`}
+                    </span>
+                    <div className="flex items-center gap-4">
+                      <a
+                        href="https://prizefordice.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4"
+                      >
+                        {isEn ? 'Back to Website (prizefordice.com)' : 'กลับสู่เว็บไซต์ (prizefordice.com)'}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSection('terms')}
+                        className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4 cursor-pointer"
+                      >
+                        {isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (Terms of Service)'}
+                      </button>
+                    </div>
                   </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-500">
+                    {isEn
+                      ? 'This website is under continuous development. If any error occurs, please contact the developer promptly.'
+                      : 'ขณะนี้เว็บไซต์อยู่ในระหว่างการพัฒนาอย่างต่อเนื่อง หากเกิดข้อผิดพลาดกรุณาติดต่อผู้พัฒนาโดยด่วน'}
+                  </p>
                 </footer>
               </div>
             </div>
           )}
         </main>
+      </div>
       </div>
     </div>
   );

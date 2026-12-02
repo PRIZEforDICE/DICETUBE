@@ -24,7 +24,20 @@ interface ChannelArchiveVideo {
   mediaType: 'video' | 'short' | 'live';
   title: string;
   channelId: string;
-  category: 'Challenge & Shorts' | 'MV & Reaction' | 'เบื้องหลัง & Vlog' | 'ไลฟ์สด' | 'วาไรตี้ & พิเศษ';
+  category:
+    | 'MV & Reaction'
+    | 'Studio Recording'
+    | 'Album DICEary'
+    | 'DICE YEAR ONE'
+    | 'Stage & Concert'
+    | 'Dance & Practice'
+    | 'VLOG'
+    | 'Documentary'
+    | 'เบื้องหลัง (Behind)'
+    | 'DICE PLAYLIST'
+    | 'วาไรตี้ & พิเศษ'
+    | 'ไลฟ์สด'
+    | 'Challenge & Shorts';
   viewsCount: number;
   viewsText: string;
   publishedAgo: string;
@@ -40,20 +53,31 @@ interface ChannelArchiveVideo {
   comments: [];
 }
 
+const DICE_CHANNEL_ID = 'UCxmo74UP2OUMJehxTkV3Gvw';
+const TADA_LABELS_CHANNEL_ID = 'UChvk1ez0-qeKEn12-CYxrzQ';
+const DICE_TADA_TITLE_RE = /(?:^|[^a-z])(dice|dicered|diceblue)|busdice/i;
+
+function isDiceTadaVideo(title: string): boolean {
+  return DICE_TADA_TITLE_RE.test(title);
+}
+
+interface ChannelArchiveChannelMeta {
+  id: string;
+  youtubeChannelId: string;
+  name: string;
+  handle: string;
+  subscribersCount: number;
+  verified: boolean;
+  avatarBg: string;
+  avatarAccent: string;
+  avatarUrl?: string;
+  initials: string;
+  isSyncedFromYouTube: boolean;
+}
+
 interface ChannelArchivePayload {
-  channel: {
-    id: string;
-    youtubeChannelId: string;
-    name: string;
-    handle: string;
-    subscribersCount: number;
-    verified: boolean;
-    avatarBg: string;
-    avatarAccent: string;
-    avatarUrl?: string;
-    initials: string;
-    isSyncedFromYouTube: boolean;
-  };
+  channel: ChannelArchiveChannelMeta;
+  channels?: ChannelArchiveChannelMeta[];
   videos: ChannelArchiveVideo[];
   stats: {
     totalCount: number;
@@ -166,42 +190,148 @@ function classifyVideo(
 ): ChannelArchiveVideo['category'] {
   if (mediaType === 'live') return 'ไลฟ์สด';
   const lower = title.toLowerCase();
-  if (
-    mediaType === 'short' ||
-    lower.includes('challenge') ||
-    lower.includes('#shorts')
-  ) {
+  if (mediaType === 'short' || lower.includes('#shorts')) {
     return 'Challenge & Shorts';
   }
-  if (
-    lower.includes('mv') ||
-    lower.includes('reaction') ||
-    lower.includes('music') ||
-    lower.includes('performance') ||
-    lower.includes('dance') ||
-    lower.includes('teaser') ||
-    lower.includes('cover') ||
-    lower.includes('audio') ||
-    lower.includes('lyric') ||
-    lower.includes('fanchant')
-  ) {
-    return 'MV & Reaction';
+
+  // 1. DICE YEAR ONE (1st Anniversary Fancon & stages)
+  if (lower.includes('dice year one') || lower.includes('ครบรอบ 1 ปีของ dice')) {
+    return 'DICE YEAR ONE';
   }
+
+  // 2. VLOG (checked before Music/Behind/Album because VLOG titles mention festivals & fansigns)
   if (
-    lower.includes('behind') ||
-    lower.includes('vlog') ||
+    lower.includes('[vlog]') ||
+    lower.includes('แวะมา vlog') ||
+    lower.includes('dice_vlog') ||
+    /\bvlog\b/.test(lower)
+  ) {
+    return 'VLOG';
+  }
+
+  // 3. Album DICEary & 1st Album era
+  if (
+    lower.includes('album diceary') ||
+    (lower.includes('possibilities') && lower.includes('album'))
+  ) {
+    return 'Album DICEary';
+  }
+
+  // 4. DICE PLAYLIST (checked before "making" / "music" so CHEESE's episode stays in DICE PLAYLIST)
+  if (lower.includes('[dice playlist]')) {
+    return 'DICE PLAYLIST';
+  }
+
+  // 5. Behind The Scenes / Behind The Song / Behind Photo Shoot
+  if (
+    lower.includes('behind the scenes') ||
+    lower.includes('behind the song') ||
+    lower.includes('behind photo shoot') ||
+    lower.includes('making')
+  ) {
+    return 'เบื้องหลัง (Behind)';
+  }
+
+  // 6. Studio Recording & Audio / Vocal versions
+  if (
+    lower.includes('studio recording') ||
+    lower.includes('official audio') ||
+    lower.includes('stripped & live') ||
+    lower.includes('follow me version') ||
+    lower.includes('morning ver.') ||
+    lower.includes('(facetime)') ||
+    lower.includes('(top view)') ||
+    lower.includes('performance video (studio version)')
+  ) {
+    return 'Studio Recording';
+  }
+
+  // 7. Documentary & Moving Postcards & Rolling of the DICE
+  if (
     lower.includes('documentary') ||
     lower.includes('สารคดี') ||
     lower.includes('rolling of the dice') ||
-    lower.includes('fancon') ||
-    lower.includes('concert') ||
-    lower.includes('practice') ||
-    lower.includes('making') ||
-    lower.includes('tour') ||
-    lower.includes('ทัวร์')
+    lower.includes('moving postcard')
   ) {
-    return 'เบื้องหลัง & Vlog';
+    return 'Documentary';
   }
+
+  // 8. Reaction (checked before MV because reaction titles contain "OFFICIAL MV")
+  if (lower.includes('reaction') || lower.includes('react')) {
+    return 'MV & Reaction';
+  }
+
+  // 9. Dance Practice / Dance Cover / Performance Video / Behind Dance
+  if (
+    lower.includes('dance practice') ||
+    lower.includes('dance cover') ||
+    lower.includes('performance video') ||
+    lower.includes('halloween dance') ||
+    lower.includes('behind dance') ||
+    lower.includes('behind  dance')
+  ) {
+    return 'Dance & Practice';
+  }
+
+  // 10. Official MV, Teaser, Prologue & Visualizer
+  if (
+    lower.includes('official mv') ||
+    lower.includes('mv teaser') ||
+    lower.includes('mv prologue') ||
+    lower.includes('visualizer') ||
+    /\bmv\b/.test(lower) ||
+    lower.includes('teaser')
+  ) {
+    return 'MV & Reaction';
+  }
+
+  // 11. Stage & Concert Performances (including SONRAY SHOWCASE & BUSDICE LIVE SESSION)
+  if (
+    lower.includes('stage performance') ||
+    lower.includes('sonray showcase') ||
+    lower.includes('busdice live session') ||
+    lower.includes('center camera') ||
+    lower.includes('dice on the run') ||
+    lower.includes('tadapop on school') ||
+    lower.includes('let the dice roll') ||
+    lower.includes('gotchapop') ||
+    lower.includes('catexpo') ||
+    lower.includes('fanta fest') ||
+    lower.includes('rhythms of bangkok') ||
+    lower.includes('mixedpop') ||
+    lower.includes('siam music fest') ||
+    lower.includes('beach boys') ||
+    lower.includes('now fest') ||
+    lower.includes('t-conic') ||
+    lower.includes('pride flower music') ||
+    lower.includes('t-pop concert fest') ||
+    lower.includes('move on จนโคจรมาเจอกัน') ||
+    lower.includes('great celebration concert') ||
+    lower.includes('thaiconic songkran') ||
+    lower.includes('one bangkok') ||
+    lower.includes('major songkran') ||
+    lower.includes('bangkok countdown') ||
+    lower.includes('thammasat open house') ||
+    lower.includes('miss grand') ||
+    lower.includes('tiktok awards') ||
+    lower.includes('mlb flagship') ||
+    lower.includes('free fire idol') ||
+    lower.includes('graduate fashion week') ||
+    lower.includes('debut showcase') ||
+    lower.includes('bondbond music mania') ||
+    lower.includes('olympop') ||
+    lower.includes('the first concert') ||
+    lower.includes('the entertainer') ||
+    lower.includes('dice year two') ||
+    lower.includes('งานเอสโกลว์') ||
+    lower.includes('mint awards') ||
+    lower.includes('birthdayperformance') ||
+    lower.includes('special collaboration')
+  ) {
+    return 'Stage & Concert';
+  }
+
+  // 12. Pure Variety & Special episodes
   return 'วาไรตี้ & พิเศษ';
 }
 
@@ -280,9 +410,34 @@ function parseGridContentItem(
 
     const meta = vm.metadata?.lockupMetadataViewModel;
     const title = meta?.title?.content || 'วิดีโอ YouTube';
-    const parts = meta?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts || [];
-    const viewsRaw = parts[0]?.accessibilityLabel || parts[0]?.text?.content || '';
-    const publishedAgo = parts[1]?.accessibilityLabel || parts[1]?.text?.content || '';
+    const rows: any[] = meta?.metadata?.contentMetadataViewModel?.metadataRows || [];
+    const allParts: any[] = rows.flatMap((row) => row?.metadataParts || []);
+
+    const getPartLabel = (p: any): string =>
+      p?.accessibilityLabel || p?.text?.content || '';
+
+    // Handle collab credit rows (e.g. ["TADA LABELS", "และ DICE", "1.1 ล้าน views", "6 วันที่แล้ว"])
+    let viewsPart = allParts.find(
+      (p) =>
+        p?.leadingIcon?.name === 'PLAY_ARROW_OUTLINED' ||
+        /การดู|\bviews?\b/i.test(getPartLabel(p))
+    );
+    let timePart = allParts.find((p) =>
+      /ที่แล้ว|ที่ผ่านมา|\bago\b|สตรีมแล้ว|streamed/i.test(getPartLabel(p))
+    );
+
+    if (!viewsPart && allParts.length >= 2) {
+      viewsPart = allParts[allParts.length - 2];
+    }
+    if (!timePart && allParts.length >= 1) {
+      const candidate = allParts[allParts.length - 1];
+      if (candidate !== viewsPart && !/^และ\s+/i.test(getPartLabel(candidate))) {
+        timePart = candidate;
+      }
+    }
+
+    const viewsRaw = getPartLabel(viewsPart);
+    const publishedAgo = getPartLabel(timePart);
 
     const badgeText =
       vm.contentImage?.thumbnailViewModel?.overlays?.[0]?.thumbnailBottomOverlayViewModel
@@ -501,7 +656,28 @@ async function fetchFullChannelTab(
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-async function fetchFullChannelArchive(target: ParsedTarget): Promise<ChannelArchivePayload> {
+function estimateAgeMinutes(publishedAgo: string): number {
+  const text = (publishedAgo || '').trim();
+  if (!text) return 99_999_999;
+  if (text === 'เพิ่งลงใหม่' || text === 'ล่าสุด') return 0;
+
+  const patterns: [RegExp, number][] = [
+    [/(\d+)\s*(?:นาที|minutes?)/i, 1],
+    [/(\d+)\s*(?:ชั่วโมง|hours?)/i, 60],
+    [/(\d+)\s*(?:วัน|days?)/i, 60 * 24],
+    [/(\d+)\s*(?:สัปดาห์|weeks?)/i, 60 * 24 * 7],
+    [/(\d+)\s*(?:เดือน|months?)/i, 60 * 24 * 30],
+    [/(\d+)\s*(?:ปี|years?)/i, 60 * 24 * 365],
+  ];
+
+  for (const [re, mult] of patterns) {
+    const m = text.match(re);
+    if (m) return Number(m[1]) * mult;
+  }
+  return 99_999_999;
+}
+
+async function fetchSingleChannelArchive(target: ParsedTarget): Promise<ChannelArchivePayload> {
   const basePath = getBasePath(target);
 
   const [videosRes, shortsRes, streamsRes] = await Promise.allSettled([
@@ -542,26 +718,111 @@ async function fetchFullChannelArchive(target: ParsedTarget): Promise<ChannelArc
       .join('')
       .toUpperCase() || 'YT';
 
+  const channelMeta: ChannelArchiveChannelMeta = {
+    id: `yt-${meta.channelId}`,
+    youtubeChannelId: meta.channelId,
+    name: meta.name,
+    handle: meta.handle || (target.kind === 'handle' ? target.value : `@${meta.name}`),
+    subscribersCount: 0,
+    verified: true,
+    avatarBg: '#991B1B',
+    avatarAccent: '#FFFFFF',
+    avatarUrl: meta.avatarUrl,
+    initials,
+    isSyncedFromYouTube: true,
+  };
+
   return {
-    channel: {
-      id: `yt-${meta.channelId}`,
-      youtubeChannelId: meta.channelId,
-      name: meta.name,
-      handle: meta.handle || (target.kind === 'handle' ? target.value : `@${meta.name}`),
-      subscribersCount: 0,
-      verified: true,
-      avatarBg: '#991B1B',
-      avatarAccent: '#FFFFFF',
-      avatarUrl: meta.avatarUrl,
-      initials,
-      isSyncedFromYouTube: true,
-    },
+    channel: channelMeta,
+    channels: [channelMeta],
     videos: merged,
     stats: {
       totalCount: merged.length,
       videosCount: videosData.items.length,
       shortsCount: shortsData.items.length,
       liveCount: streamsData.items.length,
+    },
+  };
+}
+
+async function fetchFullChannelArchive(target: ParsedTarget): Promise<ChannelArchivePayload> {
+  const isDiceMain =
+    (target.kind === 'channelId' && target.value === DICE_CHANNEL_ID) ||
+    (target.kind === 'handle' && target.value.toLowerCase() === '@dice.sonray');
+
+  if (!isDiceMain) {
+    return fetchSingleChannelArchive(target);
+  }
+
+  const [diceRes, tadaRes] = await Promise.allSettled([
+    fetchSingleChannelArchive(target),
+    fetchSingleChannelArchive({ kind: 'channelId', value: TADA_LABELS_CHANNEL_ID }),
+  ]);
+
+  if (diceRes.status !== 'fulfilled') {
+    throw diceRes.reason;
+  }
+
+  const dicePayload = diceRes.value;
+  if (tadaRes.status !== 'fulfilled') {
+    return dicePayload;
+  }
+
+  const tadaPayload = tadaRes.value;
+  const filteredTadaVideos = tadaPayload.videos.filter((v) => isDiceTadaVideo(v.title));
+
+  // Deduplicate by youtubeVideoId, preferring @dice.sonray if duplicated
+  const seen = new Set<string>(dicePayload.videos.map((v) => v.youtubeVideoId));
+  const uniqueTadaVideos = filteredTadaVideos.filter((v) => {
+    if (seen.has(v.youtubeVideoId)) return false;
+    seen.add(v.youtubeVideoId);
+    return true;
+  });
+
+  // Sort combined items chronologically while preserving each channel's exact YouTube tab sequence for equal age buckets
+  const tagged = [
+    ...dicePayload.videos.map((v, idx) => ({
+      v,
+      age: estimateAgeMinutes(v.publishedAgo),
+      sourceRank: 0,
+      idx,
+    })),
+    ...uniqueTadaVideos.map((v, idx) => ({
+      v,
+      age: estimateAgeMinutes(v.publishedAgo),
+      sourceRank: 1,
+      idx,
+    })),
+  ];
+
+  const regularAndLive = tagged
+    .filter((x) => x.v.mediaType !== 'short')
+    .sort((a, b) => {
+      if (a.age !== b.age) return a.age - b.age;
+      if (a.sourceRank !== b.sourceRank) return a.sourceRank - b.sourceRank;
+      return a.idx - b.idx;
+    })
+    .map((x) => x.v);
+
+  const shorts = tagged
+    .filter((x) => x.v.mediaType === 'short')
+    .sort((a, b) => {
+      if (a.sourceRank !== b.sourceRank) return a.sourceRank - b.sourceRank;
+      return a.idx - b.idx;
+    })
+    .map((x) => x.v);
+
+  const combined = [...regularAndLive, ...shorts];
+
+  return {
+    channel: dicePayload.channel,
+    channels: [dicePayload.channel, tadaPayload.channel],
+    videos: combined,
+    stats: {
+      totalCount: combined.length,
+      videosCount: combined.filter((v) => v.mediaType === 'video').length,
+      shortsCount: combined.filter((v) => v.mediaType === 'short').length,
+      liveCount: combined.filter((v) => v.mediaType === 'live').length,
     },
   };
 }
@@ -723,7 +984,16 @@ async function startServer() {
     for (const [channelId, clients] of sseClients.entries()) {
       if (clients.size === 0) continue;
       try {
-        const latest = await fetchLatestRssVideos(channelId);
+        const latestPrimary = await fetchLatestRssVideos(channelId);
+        let latest = [...latestPrimary];
+
+        if (channelId === DICE_CHANNEL_ID) {
+          const latestTada = await fetchLatestRssVideos(TADA_LABELS_CHANNEL_ID);
+          latest = [
+            ...latest,
+            ...latestTada.filter((v) => isDiceTadaVideo(v.title)),
+          ];
+        }
         if (latest.length === 0) continue;
 
         let known = knownVideoIdsByChannel.get(channelId);

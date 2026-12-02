@@ -1,10 +1,18 @@
 export type VideoCategory =
   | 'ทั้งหมด'
-  | 'Challenge & Shorts'
   | 'MV & Reaction'
-  | 'เบื้องหลัง & Vlog'
+  | 'Studio Recording'
+  | 'Album DICEary'
+  | 'DICE YEAR ONE'
+  | 'Stage & Concert'
+  | 'Dance & Practice'
+  | 'VLOG'
+  | 'Documentary'
+  | 'เบื้องหลัง (Behind)'
+  | 'DICE PLAYLIST'
+  | 'วาไรตี้ & พิเศษ'
   | 'ไลฟ์สด'
-  | 'วาไรตี้ & พิเศษ';
+  | 'Challenge & Shorts';
 
 export type NavSection =
   | 'home'

@@ -188,7 +188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-3 pb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
         {isEn ? 'Official Channel' : 'ช่องทางการ'}
       </div>
-      <div className="px-2 py-2 rounded-xl bg-zinc-50 dark:bg-[#181818] border border-zinc-200/80 dark:border-zinc-800">
+      <div className="px-2 py-2 rounded-xl bg-white/55 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10">
         <div className="flex items-center gap-2.5 px-1">
           <ChannelAvatar channel={channel} size="md" />
           <div className="min-w-0">
@@ -243,7 +243,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="truncate">{isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (ToS)'}</span>
         </button>
         <p className="px-3 pt-2 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500">
-          © 2026 DICETUBE · {channel.handle}
+          Copyright © 2026 dicetube.prizefordice.com. All Rights Reserved.
+        </p>
+        <p className="px-3 pt-1 text-[10.5px] leading-relaxed text-zinc-400/90 dark:text-zinc-500/90">
+          {isEn
+            ? 'This website is under continuous development. If any error occurs, please contact the developer promptly.'
+            : 'ขณะนี้เว็บไซต์อยู่ในระหว่างการพัฒนาอย่างต่อเนื่อง หากเกิดข้อผิดพลาดกรุณาติดต่อผู้พัฒนาโดยด่วน'}
         </p>
       </div>
     </div>
@@ -253,12 +258,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop rail */}
       <aside
-        className={`hidden md:block shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-white dark:bg-[#0F0F0F] transition-[width] duration-150 ${
+        className={`hidden md:block shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-white/50 dark:bg-[#141020]/55 backdrop-blur-xl border-r border-purple-200/40 dark:border-white/10 transition-[width] duration-150 ${
           collapsed ? 'w-[72px]' : 'w-[240px]'
         }`}
       >
         {collapsed ? (
-          <div className="flex flex-col items-center h-full py-2 px-1 gap-1">
+          <div className="flex flex-col items-center h-full py-2 px-1 gap-1 overflow-y-auto no-scrollbar">
             {[...primaryNav, libraryNav[0], libraryNav[1]].map((item) => {
               const active = activeSection === item.id;
               return (
@@ -303,7 +308,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative w-[260px] max-w-[82vw] h-full bg-white dark:bg-[#0F0F0F] shadow-2xl z-10">
+          <aside className="relative w-[260px] max-w-[82vw] h-full bg-white/80 dark:bg-[#141020]/85 backdrop-blur-xl shadow-2xl z-10">
             {renderExpandedContent(true)}
           </aside>
         </div>

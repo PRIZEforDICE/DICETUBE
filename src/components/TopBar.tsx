@@ -60,7 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [videos, searchQuery]);
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-white/95 dark:bg-[#0F0F0F]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6">
+    <header className="sticky top-0 z-40 h-14 bg-white/65 dark:bg-[#141020]/70 backdrop-blur-xl border-b border-purple-200/50 dark:border-white/10 px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6">
       {/* Zone 1: Menu toggle + DICETUBE uploaded logo */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
@@ -114,10 +114,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="flex items-center w-full"
         >
           <div
-            className={`flex items-center flex-1 h-10 rounded-l-full border transition-colors pl-4 pr-2 ${
+            className={`flex items-center flex-1 h-10 rounded-l-full border transition-colors pl-4 pr-2 backdrop-blur-md ${
               focused
-                ? 'border-blue-600 dark:border-blue-500 bg-white dark:bg-[#121212]'
-                : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#121212]'
+                ? 'border-purple-500 dark:border-purple-400 bg-white/85 dark:bg-[#1a1528]/85'
+                : 'border-purple-200/70 dark:border-white/15 bg-white/60 dark:bg-white/5'
             }`}
           >
             <Search className="w-4 h-4 text-zinc-400 mr-2.5 shrink-0 hidden sm:block" />
@@ -148,7 +148,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="submit"
             aria-label={lang === 'en' ? 'Search' : 'ค้นหา'}
-            className="h-10 px-4 sm:px-5 rounded-r-full border border-l-0 border-zinc-300 dark:border-zinc-700 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="h-10 px-4 sm:px-5 rounded-r-full border border-l-0 border-purple-200/70 dark:border-white/15 bg-white/75 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -156,7 +156,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* Quick concept presets when focused with empty query, or smart ranked suggestions */}
         {focused && !searchQuery.trim() && (
-          <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200 dark:border-zinc-700 shadow-lg p-3 z-50">
+          <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg p-3 z-50">
             <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
               {lang === 'en' ? 'Try searching by category or era' : 'ลองค้นหาตามแนวคลิป'}
             </div>
@@ -180,7 +180,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         )}
 
         {focused && searchQuery.trim().length > 0 && rankedSuggestions.length > 0 && (
-          <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200 dark:border-zinc-700 shadow-lg py-1.5 z-50 overflow-hidden">
+          <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg py-1.5 z-50 overflow-hidden">
             {rankedSuggestions.map((video) => (
               <button
                 key={video.id}
@@ -213,7 +213,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           rel="noopener noreferrer"
           title={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
           aria-label={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
-          className="h-9 px-2.5 sm:px-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          className="h-9 px-2.5 sm:px-3.5 rounded-full border border-purple-200/70 dark:border-white/15 bg-white/65 hover:bg-white/90 dark:bg-white/5 dark:hover:bg-white/15 backdrop-blur-md text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden lg:inline">
@@ -226,7 +226,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={onRefreshSync}
           disabled={isRefreshing}
           title={lang === 'en' ? 'Sync latest videos' : 'อัปเดตคลิป'}
-          className="h-9 px-3 sm:px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          className="h-9 px-3 sm:px-3.5 rounded-full border border-purple-200/60 dark:border-white/10 bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-4 h-4 text-[#FF0033] ${isRefreshing ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">
@@ -258,7 +258,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {langMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200 dark:border-zinc-700 shadow-lg py-1.5 z-50">
+            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg py-1.5 z-50">
               <div className="px-3 py-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                 {lang === 'en' ? 'Select language' : 'เลือกภาษา'}
               </div>

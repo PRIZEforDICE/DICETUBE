@@ -76,7 +76,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   return (
     <article
       onClick={() => onSelect(video)}
-      className="group flex flex-col cursor-pointer"
+      className="group flex flex-col cursor-pointer rounded-2xl p-2 -m-2 bg-white/45 hover:bg-white/75 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] backdrop-blur-sm border border-white/60 dark:border-white/[0.07] transition-all"
     >
       <VideoThumbnail
         title={video.title}

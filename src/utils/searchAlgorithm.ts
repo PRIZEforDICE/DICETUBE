@@ -88,7 +88,7 @@ const CONCEPT_RULES: ConceptRule[] = [
       '15 จังหวัด',
       'first concert documentary',
     ],
-    boostCategories: ['เบื้องหลัง & Vlog'],
+    boostCategories: ['Documentary'],
     directBoost: 55,
   },
   {
@@ -102,8 +102,48 @@ const CONCEPT_RULES: ConceptRule[] = [
       'ชีวิตประจำวัน',
     ],
     keywords: ['vlog', '[vlog]', '#dice_vlog', 'dice_vlog'],
-    boostCategories: ['เบื้องหลัง & Vlog'],
+    boostCategories: ['VLOG'],
     directBoost: 60,
+  },
+  {
+    triggers: [
+      'studio recording',
+      'studio version',
+      'official audio',
+      'stripped',
+      'อัดเสียง',
+      'ห้องอัด',
+    ],
+    keywords: [
+      'studio recording',
+      'official audio',
+      'stripped & live',
+      'performance video (studio version)',
+      'follow me version',
+      'morning ver.',
+      '(facetime)',
+      '(top view)',
+    ],
+    boostCategories: ['Studio Recording'],
+    directBoost: 56,
+  },
+  {
+    triggers: ['diceary', 'album', 'อัลบั้ม', 'possibilities'],
+    keywords: ['album diceary', 'possibilities', '1st album diceary'],
+    boostCategories: ['Album DICEary'],
+    directBoost: 58,
+  },
+  {
+    triggers: ['year one', 'ครบรอบ 1 ปี', 'birthday but with dice', '1st anniversary'],
+    keywords: ['dice year one', 'birthday but with dice', 'ครบรอบ 1 ปีของ dice'],
+    boostCategories: ['DICE YEAR ONE'],
+    directBoost: 58,
+  },
+  {
+    triggers: ['playlist', 'เพลย์ลิสต์', 'dice playlist'],
+    keywords: ['[dice playlist]'],
+    boostCategories: ['DICE PLAYLIST'],
+    directBoost: 56,
   },
   {
     triggers: [
@@ -253,6 +293,7 @@ const CONCEPT_RULES: ConceptRule[] = [
       'fancam',
       'cover',
     ],
+    boostCategories: ['Dance & Practice'],
     directBoost: 42,
   },
   {
@@ -286,7 +327,7 @@ const CONCEPT_RULES: ConceptRule[] = [
       'โซ๊ะ เดิ้น',
       'season',
     ],
-    boostCategories: ['MV & Reaction'],
+    boostCategories: ['MV & Reaction', 'Studio Recording'],
     directBoost: 42,
   },
   {
@@ -340,7 +381,7 @@ const CONCEPT_RULES: ConceptRule[] = [
       'เบื้องหลัง',
       'ซ้อม',
     ],
-    boostCategories: ['เบื้องหลัง & Vlog'],
+    boostCategories: ['เบื้องหลัง (Behind)', 'Stage & Concert'],
     directBoost: 42,
   },
   {
@@ -514,6 +555,7 @@ export const QUICK_SEARCH_PRESETS: { label: string; labelEn: string; query: stri
   { label: 'ตลก & วาไรตี้', labelEn: 'Funny & Variety', query: 'ตลก' },
   { label: 'DICE TO MEET YOU', labelEn: 'DICE TO MEET YOU', query: 'DICE TO MEET YOU' },
   { label: 'MV & เพลงทั้งหมด', labelEn: 'MV & Songs', query: 'MV เพลง' },
+  { label: 'BUSDICE & SONRAY SHOWCASE', labelEn: 'BUSDICE & SONRAY SHOWCASE', query: 'BUSDICE SONRAY SHOWCASE' },
   { label: 'กิน & อาหาร', labelEn: 'Food & Eating', query: 'กิน อร่อย' },
   { label: 'ผี & บ้านผีสิง', labelEn: 'Ghost & Haunted', query: 'ผี' },
   { label: 'เต้น & Challenge', labelEn: 'Dance & Challenge', query: 'เต้น Challenge' },
@@ -529,6 +571,7 @@ export function scoreVideoMatch(video: VideoItem, rawQuery: string): number {
   const normTitle = normalizeText(video.title);
   const normCategory = normalizeText(video.category);
   const normPublished = normalizeText(video.publishedAgo);
+  const isTadaChannel = video.channelId === 'yt-UChvk1ez0-qeKEn12-CYxrzQ';
   const titleWords = normTitle.split(' ').filter(Boolean);
   const categoryWords = normCategory.split(' ').filter(Boolean);
   const publishedWords = normPublished.split(' ').filter(Boolean);
@@ -595,6 +638,10 @@ export function scoreVideoMatch(video: VideoItem, rawQuery: string): number {
           }
         }
       }
+    }
+
+    if (bestTokenScore === 0 && isTadaChannel && ['tada', 'tadalabels', 'labels', 'lebals'].includes(token)) {
+      bestTokenScore = 48;
     }
 
     if (bestTokenScore > 0) {

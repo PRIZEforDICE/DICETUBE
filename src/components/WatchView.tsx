@@ -74,7 +74,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const [commentText, setCommentText] = useState('');
   const [commentSort, setCommentSort] = useState<'top' | 'newest'>('top');
 
-  const channel = channels[video.channelId];
+  const channel = channels[video.channelId] || Object.values(channels)[0];
 
   const isCurrentShort = video.mediaType === 'short';
 
@@ -229,14 +229,14 @@ export const WatchView: React.FC<WatchViewProps> = ({
               href={`https://www.youtube.com/watch?v=${video.youtubeVideoId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <span>{isEn ? 'Like / Comment on YouTube' : 'กดไลก์ / คอมเมนต์บน YouTube'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
 
-          <div className="flex items-center h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+          <div className="flex items-center h-9 rounded-full bg-white/65 dark:bg-white/10 backdrop-blur-md border border-purple-200/50 dark:border-white/10 overflow-hidden">
             <button
               type="button"
               onClick={() => onToggleLike(video.id)}
@@ -270,7 +270,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               setCopiedShare(true);
               setTimeout(() => setCopiedShare(false), 1800);
             }}
-            className="h-9 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedShare ? (
               <>
@@ -288,10 +288,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
           <button
             type="button"
             onClick={() => onToggleWatchLater(video.id)}
-            className={`h-9 px-3.5 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-3.5 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap backdrop-blur-md border ${
               isSavedWatchLater
-                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-white dark:border-white dark:text-zinc-900'
+                : 'bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 border-purple-200/50 dark:border-white/10'
             }`}
           >
             {isSavedWatchLater ? (
@@ -318,7 +318,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
       )}
 
       {/* Expandable Description & Chapters */}
-      <div className="mt-4 rounded-xl bg-zinc-100 dark:bg-[#272727]/80 p-3.5 text-sm">
+      <div className="mt-4 rounded-xl bg-white/60 dark:bg-white/[0.06] backdrop-blur-md border border-purple-200/50 dark:border-white/10 p-3.5 text-sm">
         <div className="flex flex-wrap items-center gap-2 font-semibold text-zinc-900 dark:text-white tabular-nums">
           <span>{formatViews(video.viewsCount, lang, video.viewsText)}</span>
           {video.publishedDate && (
@@ -544,10 +544,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
             key={tab.id}
             type="button"
             onClick={() => setUpNextFilter(tab.id as 'all' | 'channel' | 'category')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer backdrop-blur-md border ${
               upNextFilter === tab.id
-                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
+                ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-white dark:border-white dark:text-zinc-900'
+                : 'bg-white/60 text-zinc-800 hover:bg-white/85 border-purple-200/50 dark:bg-white/10 dark:text-zinc-200 dark:hover:bg-white/15 dark:border-white/10'
             }`}
           >
             {tab.label}
@@ -560,7 +560,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
           <VideoCard
             key={rv.id}
             video={rv}
-            channel={channels[rv.channelId]}
+            channel={channels[rv.channelId] || channel}
             onSelect={(selected) => {
               setCurrentTime(0);
               onSelectVideo(selected);
