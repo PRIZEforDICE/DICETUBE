@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Menu, Search, X, RefreshCw, Sun, Moon, Globe, ExternalLink, Check } from 'lucide-react';
+import { Menu, Search, X, RefreshCw, Sun, Moon, Globe, ExternalLink, Check, LogIn, LogOut } from 'lucide-react';
 import { VideoItem } from '../types/video';
 import { QUICK_SEARCH_PRESETS, rankVideosByQuery } from '../utils/searchAlgorithm';
 import { Language, translateCategory } from '../i18n/translations';
+import { AppUser } from '../lib/supabaseSync';
 
 interface TopBarProps {
   searchQuery: string;
@@ -18,6 +19,10 @@ interface TopBarProps {
   onToggleTheme: () => void;
   lang: Language;
   onChangeLang: (lang: Language) => void;
+  authUser: AppUser | null;
+  authBusy?: boolean;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -34,12 +39,18 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleTheme,
   lang,
   onChangeLang,
+  authUser,
+  authBusy = false,
+  onSignIn,
+  onSignOut,
 }) => {
   const [focused, setFocused] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const langMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -48,6 +59,9 @@ export const TopBar: React.FC<TopBarProps> = ({
       }
       if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
         setLangMenuOpen(false);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -323,6 +337,65 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           {theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
         </button>
+
+        {/* Google Auth Sign-In / Account Menu */}
+        {authUser ? (
+          <div ref={accountMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen((o) => !o)}
+              aria-label={lang === 'en' ? 'Account menu' : 'เมนูบัญชีผู้ใช้'}
+              title={authUser.displayName || (lang === 'en' ? 'Signed in' : 'เข้าสู่ระบบแล้ว')}
+              className="w-9 h-9 rounded-full overflow-hidden border border-purple-300/70 dark:border-purple-400/35 bg-purple-600 text-white text-xs font-semibold flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-purple-400/50 transition-all"
+            >
+              {authUser.photoURL ? (
+                <img
+                  src={authUser.photoURL}
+                  alt={authUser.displayName || 'User'}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>{(authUser.displayName || 'D').slice(0, 1).toUpperCase()}</span>
+              )}
+            </button>
+
+            {accountMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg py-2 z-50">
+                <div className="px-3.5 pb-2 border-b border-purple-200/40 dark:border-white/10">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                    {authUser.displayName || (lang === 'en' ? 'DICETUBE Member' : 'สมาชิก DICETUBE')}
+                  </p>
+                  <p className="text-[11px] text-purple-600 dark:text-purple-400 mt-0.5">
+                    {lang === 'en' ? 'Cloud sync enabled' : 'บันทึกข้อมูลอัตโนมัติ'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    onSignOut();
+                  }}
+                  className="w-full mt-1 px-3.5 py-2 text-left text-sm flex items-center gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+                  <span>{lang === 'en' ? 'Sign out' : 'ออกจากระบบ'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onSignIn}
+            disabled={authBusy}
+            title={lang === 'en' ? 'Sign in with Google to save your library' : 'เข้าสู่ระบบด้วย Google เพื่อบันทึกประวัติ'}
+            className="h-9 px-3 rounded-full border border-purple-300/70 dark:border-purple-400/30 bg-white/75 hover:bg-white/95 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 backdrop-blur-md text-purple-800 dark:text-purple-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <LogIn className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">{lang === 'en' ? 'Sign in' : 'เข้าสู่ระบบ'}</span>
+          </button>
+        )}
       </div>
     </header>
   );

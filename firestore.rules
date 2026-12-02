@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'theme', 'lang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'theme', 'lang', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.theme is string
+        && data.theme.size() <= 10
+        && data.theme in ['light', 'dark']
+        && data.lang is string
+        && data.lang.size() <= 5
+        && data.lang in ['th', 'en']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryEntry(data, userId, videoId) {
+      return data.keys().hasAll(['userId', 'videoId', 'watchedAtMs', 'watchLater', 'reaction', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'videoId', 'watchedAtMs', 'watchLater', 'reaction', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.videoId is string
+        && data.videoId.size() >= 1
+        && data.videoId.size() <= 128
+        && data.videoId == videoId
+        && (data.watchedAtMs is int || data.watchedAtMs is float)
+        && data.watchedAtMs >= 0
+        && data.watchLater is bool
+        && data.reaction is string
+        && data.reaction.size() <= 10
+        && data.reaction in ['none', 'liked', 'disliked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoComment(data, videoId) {
+      return data.keys().hasAll(['videoId', 'authorUid', 'authorName', 'authorInitials', 'authorColor', 'text', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['videoId', 'authorUid', 'authorName', 'authorInitials', 'authorColor', 'text', 'createdAt', 'updatedAt'])
+        && data.videoId is string
+        && data.videoId.size() >= 1
+        && data.videoId.size() <= 128
+        && data.videoId == videoId
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.authorInitials is string
+        && data.authorInitials.size() >= 1
+        && data.authorInitials.size() <= 6
+        && data.authorColor is string
+        && data.authorColor.size() >= 4
+        && data.authorColor.size() <= 16
+        && data.authorColor.matches('^#[0-9a-fA-F]{3,8}$')
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommentLike(data, userId) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // Owner-only user preferences profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'lang', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Owner-only Watch History, Watch Later, and Reaction records
+      match /library/{videoId} {
+        allow get: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(videoId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, videoId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(videoId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, videoId)
+          && incoming().userId == existing().userId
+          && incoming().videoId == existing().videoId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['watchedAtMs', 'watchLater', 'reaction', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+      }
+    }
+
+    // Video comments & comment likes
+    match /videos/{videoId}/comments/{commentId} {
+      allow get: if isValidId(videoId) && isValidId(commentId);
+      allow list: if isValidId(videoId);
+      allow create: if isValidId(videoId)
+        && isValidId(commentId)
+        && isVerifiedUser()
+        && isValidVideoComment(incoming(), videoId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(videoId)
+        && isValidId(commentId)
+        && isVerifiedUser()
+        && isValidVideoComment(incoming(), videoId)
+        && existing().authorUid == request.auth.uid
+        && incoming().authorUid == existing().authorUid
+        && incoming().videoId == existing().videoId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']);
+      allow delete: if isValidId(videoId)
+        && isValidId(commentId)
+        && isVerifiedUser()
+        && existing().authorUid == request.auth.uid;
+
+      match /likes/{userId} {
+        allow get: if isValidId(videoId) && isValidId(commentId) && isValidId(userId);
+        allow list: if isValidId(videoId) && isValidId(commentId);
+        allow create: if isValidId(videoId)
+          && isValidId(commentId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidCommentLike(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/videos/$(videoId)/comments/$(commentId));
+        allow update: if false;
+        allow delete: if isValidId(videoId) && isValidId(commentId) && isValidId(userId) && isOwner(userId);
+      }
+    }
+  }
+}

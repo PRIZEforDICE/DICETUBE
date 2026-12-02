@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
   Trash2,
   History as HistoryIcon,
@@ -33,8 +34,31 @@ import { WatchView } from './components/WatchView';
 import { ChannelAvatar } from './components/ChannelAvatar';
 import { TermsOfServiceView } from './components/TermsOfServiceView';
 import { FloatingDiceBackground } from './components/FloatingDiceBackground';
+import { SupabaseAuthModal } from './components/SupabaseAuthModal';
 import { rankVideosByQuery } from './utils/searchAlgorithm';
 import { Language, translateCategory } from './i18n/translations';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  addVideoComment,
+  clearUserWatchHistory,
+  ensureUserProfile,
+  LibraryEntryDoc,
+  saveUserPreferences,
+  subscribeUserLibrary,
+  upsertLibraryEntry,
+} from './lib/firestoreSync';
+import {
+  addSupabaseVideoComment,
+  AppUser,
+  clearSupabaseWatchHistory,
+  ensureSupabaseUserProfile,
+  fetchSupabaseUserLibrary,
+  getSupabaseClient,
+  saveSupabaseUserPreferences,
+  signOutSupabase,
+  subscribeSupabaseAuth,
+  upsertSupabaseLibraryEntry,
+} from './lib/supabaseSync';
 
 const PAGE_BATCH_SIZE = 48;
 
@@ -79,10 +103,22 @@ export default function App() {
   const [likeMap, setLikeMap] = useState<Record<string, 'liked' | 'disliked'>>({});
   const [watchLaterIds, setWatchLaterIds] = useState<string[]>([]);
   const [historyIds, setHistoryIds] = useState<string[]>([]);
+  const [dbBackend, setDbBackend] = useState<'firebase' | 'supabase'>('firebase');
+  const [authUser, setAuthUser] = useState<AppUser | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [supabaseAuthOpen, setSupabaseAuthOpen] = useState(false);
+  const [libraryEntries, setLibraryEntries] = useState<Record<string, LibraryEntryDoc>>({});
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const categoryScrollRef = useRef<HTMLDivElement>(null);
   const sortDropdownRef = useRef<HTMLDivElement>(null);
+  const authBusyRef = useRef(false);
+  const profileReadyRef = useRef<Promise<unknown>>(Promise.resolve());
+  const themeRef = useRef(theme);
+  const langRef = useRef(lang);
+  themeRef.current = theme;
+  langRef.current = lang;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
@@ -104,6 +140,186 @@ export default function App() {
       // Ignore storage errors in restricted contexts
     }
   }, [lang]);
+
+  const refreshSupabaseUserData = useCallback(async (uid: string) => {
+    const savedPrefs = await ensureSupabaseUserProfile(uid, themeRef.current, langRef.current);
+    if (savedPrefs) {
+      setTheme(savedPrefs.theme);
+      setLang(savedPrefs.lang);
+    }
+    const lib = await fetchSupabaseUserLibrary(uid);
+    setLibraryEntries(lib.entriesByVideoId);
+    setHistoryIds(lib.historyIds);
+    setWatchLaterIds(lib.watchLaterIds);
+    setLikeMap(lib.likeMap);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unsubAuth: (() => void) | null = null;
+    let unsubLibrary: (() => void) | null = null;
+
+    void getSupabaseClient().then((sb) => {
+      if (!active) return;
+
+      if (sb) {
+        setDbBackend('supabase');
+        unsubAuth = subscribeSupabaseAuth((user) => {
+          setAuthUser(user);
+          if (!user) {
+            setLibraryEntries({});
+            setHistoryIds([]);
+            setWatchLaterIds([]);
+            setLikeMap({});
+            profileReadyRef.current = Promise.resolve();
+            return;
+          }
+          profileReadyRef.current = refreshSupabaseUserData(user.uid).catch((err) => {
+            console.error('Supabase profile sync error:', err);
+          });
+        });
+        return;
+      }
+
+      setDbBackend('firebase');
+      unsubAuth = onAuthStateChanged(auth, (fbUser) => {
+        if (unsubLibrary) {
+          unsubLibrary();
+          unsubLibrary = null;
+        }
+
+        const mappedUser: AppUser | null = fbUser
+          ? {
+              uid: fbUser.uid,
+              displayName: fbUser.displayName,
+              photoURL: fbUser.photoURL,
+            }
+          : null;
+        setAuthUser(mappedUser);
+
+        if (!fbUser) {
+          setLibraryEntries({});
+          setHistoryIds([]);
+          setWatchLaterIds([]);
+          setLikeMap({});
+          profileReadyRef.current = Promise.resolve();
+          return;
+        }
+
+        const readyPromise = ensureUserProfile(fbUser, themeRef.current, langRef.current)
+          .then((savedPrefs) => {
+            if (savedPrefs) {
+              setTheme(savedPrefs.theme);
+              setLang(savedPrefs.lang);
+            }
+          })
+          .catch((err) => {
+            console.error('Failed to initialize user profile:', err);
+          });
+        profileReadyRef.current = readyPromise;
+
+        unsubLibrary = subscribeUserLibrary(
+          fbUser.uid,
+          (lib) => {
+            setLibraryEntries(lib.entriesByVideoId);
+            setHistoryIds(lib.historyIds);
+            setWatchLaterIds(lib.watchLaterIds);
+            setLikeMap(lib.likeMap);
+          },
+          (err) => {
+            console.error('Firestore library subscription error:', err);
+          }
+        );
+      });
+    });
+
+    return () => {
+      active = false;
+      if (unsubAuth) unsubAuth();
+      if (unsubLibrary) unsubLibrary();
+    };
+  }, [refreshSupabaseUserData]);
+
+  const handleSignIn = useCallback(async () => {
+    if (dbBackend === 'supabase') {
+      setAuthNotice(null);
+      setSupabaseAuthOpen(true);
+      return;
+    }
+
+    if (authBusyRef.current) return;
+    authBusyRef.current = true;
+    setAuthBusy(true);
+    setAuthNotice(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthNotice(
+          langRef.current === 'en'
+            ? 'Sign-in window was closed. Click "Sign in" whenever you are ready.'
+            : 'ปิดหน้าต่างเข้าสู่ระบบแล้ว สามารถกด "เข้าสู่ระบบ" ใหม่อีกครั้งได้ทุกเมื่อ'
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthNotice(
+          langRef.current === 'en'
+            ? 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
+            : 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัปสำหรับเว็บไซต์นี้แล้วลองใหม่อีกครั้ง'
+        );
+      } else {
+        setAuthNotice(
+          langRef.current === 'en'
+            ? 'Could not complete Google Sign-In. Please try again.'
+            : 'ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
+        );
+      }
+    } finally {
+      authBusyRef.current = false;
+      setAuthBusy(false);
+    }
+  }, [dbBackend]);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      if (dbBackend === 'supabase') {
+        await signOutSupabase();
+      } else {
+        await signOut(auth);
+      }
+    } catch (error) {
+      console.error('Sign-out failed:', error);
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [dbBackend]);
+
+  const handleToggleTheme = useCallback(() => {
+    const next = themeRef.current === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    if (authUser) {
+      void profileReadyRef.current.then(() =>
+        dbBackend === 'supabase'
+          ? saveSupabaseUserPreferences(authUser.uid, next, langRef.current)
+          : saveUserPreferences(authUser.uid, next, langRef.current)
+      );
+    }
+  }, [authUser, dbBackend]);
+
+  const handleChangeLang = useCallback(
+    (nextLang: Language) => {
+      setLang(nextLang);
+      if (authUser) {
+        void profileReadyRef.current.then(() =>
+          dbBackend === 'supabase'
+            ? saveSupabaseUserPreferences(authUser.uid, themeRef.current, nextLang)
+            : saveUserPreferences(authUser.uid, themeRef.current, nextLang)
+        );
+      }
+    },
+    [authUser, dbBackend]
+  );
 
   const fetchDiceChannel = useCallback(async (isInitial = false, forceRefresh = false) => {
     if (isInitial) {
@@ -266,12 +482,43 @@ export default function App() {
     [likeMap]
   );
 
-  const handleOpenVideo = useCallback((video: VideoItem) => {
-    setWatchingVideoId(video.id);
-    setNewVideoNotice(null);
-    setHistoryIds((prev) => [video.id, ...prev.filter((id) => id !== video.id)]);
-    window.scrollTo(0, 0);
-  }, []);
+  const persistLibraryPatch = useCallback(
+    (
+      videoId: string,
+      patch: Partial<Pick<LibraryEntryDoc, 'watchedAtMs' | 'watchLater' | 'reaction'>>
+    ) => {
+      if (!authUser) return;
+      const existing = libraryEntries[videoId];
+      const nextEntry: LibraryEntryDoc = {
+        userId: authUser.uid,
+        videoId,
+        watchedAtMs:
+          patch.watchedAtMs !== undefined ? patch.watchedAtMs : existing?.watchedAtMs ?? 0,
+        watchLater:
+          patch.watchLater !== undefined ? patch.watchLater : existing?.watchLater ?? false,
+        reaction: patch.reaction !== undefined ? patch.reaction : existing?.reaction ?? 'none',
+      };
+      setLibraryEntries((prev) => ({ ...prev, [videoId]: nextEntry }));
+
+      void profileReadyRef.current.then(() =>
+        dbBackend === 'supabase'
+          ? upsertSupabaseLibraryEntry(authUser.uid, videoId, patch, existing)
+          : upsertLibraryEntry(authUser.uid, videoId, patch, existing)
+      );
+    },
+    [authUser, dbBackend, libraryEntries]
+  );
+
+  const handleOpenVideo = useCallback(
+    (video: VideoItem) => {
+      setWatchingVideoId(video.id);
+      setNewVideoNotice(null);
+      setHistoryIds((prev) => [video.id, ...prev.filter((id) => id !== video.id)]);
+      window.scrollTo(0, 0);
+      persistLibraryPatch(video.id, { watchedAtMs: Date.now() });
+    },
+    [persistLibraryPatch]
+  );
 
   const handleGoHome = () => {
     setWatchingVideoId(null);
@@ -290,36 +537,61 @@ export default function App() {
   };
 
   const handleToggleLike = (videoId: string) => {
+    const nextReaction = likeMap[videoId] === 'liked' ? 'none' : 'liked';
     setLikeMap((prev) => {
-      const current = prev[videoId];
-      if (current === 'liked') {
+      if (nextReaction === 'none') {
         const next = { ...prev };
         delete next[videoId];
         return next;
       }
       return { ...prev, [videoId]: 'liked' };
     });
+    persistLibraryPatch(videoId, { reaction: nextReaction });
   };
 
   const handleToggleDislike = (videoId: string) => {
+    const nextReaction = likeMap[videoId] === 'disliked' ? 'none' : 'disliked';
     setLikeMap((prev) => {
-      const current = prev[videoId];
-      if (current === 'disliked') {
+      if (nextReaction === 'none') {
         const next = { ...prev };
         delete next[videoId];
         return next;
       }
       return { ...prev, [videoId]: 'disliked' };
     });
+    persistLibraryPatch(videoId, { reaction: nextReaction });
   };
 
   const handleToggleWatchLater = (videoId: string) => {
+    const nextWatchLater = !watchLaterIds.includes(videoId);
     setWatchLaterIds((prev) =>
-      prev.includes(videoId) ? prev.filter((id) => id !== videoId) : [videoId, ...prev]
+      nextWatchLater ? [videoId, ...prev] : prev.filter((id) => id !== videoId)
     );
+    persistLibraryPatch(videoId, { watchLater: nextWatchLater });
   };
 
-  const handleAddComment = (videoId: string, text: string) => {
+  const handleClearHistory = () => {
+    setHistoryIds([]);
+    if (authUser) {
+      void profileReadyRef.current.then(() =>
+        dbBackend === 'supabase'
+          ? clearSupabaseWatchHistory(authUser.uid)
+          : clearUserWatchHistory(authUser.uid, libraryEntries)
+      );
+    }
+  };
+
+  const handleAddComment = async (videoId: string, text: string) => {
+    if (authUser) {
+      if (dbBackend === 'supabase') {
+        await addSupabaseVideoComment(videoId, authUser, text);
+        return;
+      }
+      if (auth.currentUser) {
+        await addVideoComment(videoId, auth.currentUser, text);
+      }
+      return;
+    }
     setVideos((prev) =>
       prev.map((v) =>
         v.id === videoId
@@ -507,14 +779,33 @@ export default function App() {
       );
     }
 
-    const sessionNotice = (
-      <div className="mb-5 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex items-center gap-2.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
-        <Info className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
+    const sessionNotice = authUser ? (
+      <div className="mb-5 px-4 py-2.5 rounded-xl bg-purple-50/75 dark:bg-purple-500/10 backdrop-blur-md border border-purple-200/60 dark:border-purple-400/20 flex items-center gap-2.5 text-xs sm:text-sm text-purple-900 dark:text-purple-200">
+        <CheckCircle2 className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
         <span>
           {isEn
-            ? 'Watch History, Watch Later, and Liked Videos are not saved whenever you leave the website. We apologize for the inconvenience.'
-            : 'ประวัติการรับชม ดูภายหลัง วิดีโอที่ชอบ จะไม่ถูกบันทึกทุกครั้งที่ออกจากเว็บไซต์ ขออภัยในความไม่สะดวก'}
+            ? 'Signed in — Watch History, Watch Later, and Liked Videos are automatically saved to your account.'
+            : 'เข้าสู่ระบบแล้ว — ประวัติการรับชม ดูภายหลัง และวิดีโอที่ชอบจะถูกบันทึกไว้ในบัญชีของคุณอัตโนมัติ'}
         </span>
+      </div>
+    ) : (
+      <div className="mb-5 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Info className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
+          <span>
+            {isEn
+              ? 'Watch History, Watch Later, and Liked Videos are not saved whenever you leave the website. We apologize for the inconvenience.'
+              : 'ประวัติการรับชม ดูภายหลัง วิดีโอที่ชอบ จะไม่ถูกบันทึกทุกครั้งที่ออกจากเว็บไซต์ ขออภัยในความไม่สะดวก'}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignIn}
+          disabled={authBusy}
+          className="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+        >
+          {isEn ? 'Sign in with Google to save' : 'เข้าสู่ระบบเพื่อบันทึกถาวร'}
+        </button>
       </div>
     );
 
@@ -531,7 +822,7 @@ export default function App() {
             {historyIds.length > 0 && (
               <button
                 type="button"
-                onClick={() => setHistoryIds([])}
+                onClick={handleClearHistory}
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -606,10 +897,39 @@ export default function App() {
         onRefreshSync={() => fetchDiceChannel(false, true)}
         isRefreshing={isRefreshing}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
         lang={lang}
-        onChangeLang={setLang}
+        onChangeLang={handleChangeLang}
+        authUser={authUser}
+        authBusy={authBusy}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
       />
+
+      <SupabaseAuthModal
+        open={supabaseAuthOpen}
+        onClose={() => setSupabaseAuthOpen(false)}
+        lang={lang}
+        onSuccess={() => {
+          if (authUser) void refreshSupabaseUserData(authUser.uid);
+        }}
+      />
+
+      {/* Auth feedback toast */}
+      {authNotice && (
+        <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl text-zinc-900 dark:text-zinc-100 border border-purple-200/70 dark:border-purple-400/25 shadow-xl p-3.5 flex items-center gap-3">
+          <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+          <p className="flex-1 text-xs sm:text-sm leading-snug">{authNotice}</p>
+          <button
+            type="button"
+            onClick={() => setAuthNotice(null)}
+            aria-label={isEn ? 'Dismiss notice' : 'ปิดการแจ้งเตือน'}
+            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Real-time new video toast banner */}
       {newVideoNotice && (
@@ -680,6 +1000,9 @@ export default function App() {
               theaterMode={theaterMode}
               onToggleTheaterMode={() => setTheaterMode((m) => !m)}
               lang={lang}
+              authUser={authUser}
+              dbBackend={dbBackend}
+              onSignIn={handleSignIn}
             />
           ) : activeSection === 'terms' ? (
             <TermsOfServiceView onBackHome={handleGoHome} lang={lang} />

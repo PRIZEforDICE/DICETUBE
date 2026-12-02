@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -20,6 +20,16 @@ import {
   translateCategory,
   translatePublishedAgo,
 } from '../i18n/translations';
+import {
+  subscribeCommentLikes,
+  subscribeVideoComments,
+  toggleVideoCommentLike,
+} from '../lib/firestoreSync';
+import {
+  AppUser,
+  fetchSupabaseVideoComments,
+  toggleSupabaseCommentLike,
+} from '../lib/supabaseSync';
 import { VideoPlayer } from './VideoPlayer';
 import { ChannelAvatar } from './ChannelAvatar';
 import { VideoCard } from './VideoCard';
@@ -37,12 +47,105 @@ interface WatchViewProps {
   onToggleDislike: (videoId: string) => void;
   isSavedWatchLater: boolean;
   onToggleWatchLater: (videoId: string) => void;
-  onAddComment: (videoId: string, text: string) => void;
+  onAddComment: (videoId: string, text: string) => void | Promise<void>;
   onToggleCommentLike: (videoId: string, commentId: string) => void;
   theaterMode: boolean;
   onToggleTheaterMode: () => void;
   lang?: Language;
+  authUser: AppUser | null;
+  dbBackend: 'firebase' | 'supabase';
+  onSignIn: () => void;
 }
+
+interface CommentRowProps {
+  videoId: string;
+  comment: CommentItem;
+  authUser: AppUser | null;
+  dbBackend: 'firebase' | 'supabase';
+  onSignIn: () => void;
+  onRefreshSupabaseComments: () => void;
+}
+
+const CommentRow: React.FC<CommentRowProps> = ({
+  videoId,
+  comment,
+  authUser,
+  dbBackend,
+  onSignIn,
+  onRefreshSupabaseComments,
+}) => {
+  const [likesCount, setLikesCount] = useState(comment.likes);
+  const [likedByMe, setLikedByMe] = useState(Boolean(comment.liked));
+
+  useEffect(() => {
+    setLikesCount(comment.likes);
+    setLikedByMe(Boolean(comment.liked));
+  }, [comment.likes, comment.liked]);
+
+  useEffect(() => {
+    if (dbBackend !== 'firebase') return;
+    const unsub = subscribeCommentLikes(
+      videoId,
+      comment.id,
+      authUser?.uid ?? null,
+      (count, me) => {
+        setLikesCount(count);
+        setLikedByMe(me);
+      }
+    );
+    return () => unsub();
+  }, [dbBackend, videoId, comment.id, authUser?.uid]);
+
+  const handleLikeClick = async () => {
+    if (!authUser) {
+      onSignIn();
+      return;
+    }
+    if (dbBackend === 'supabase') {
+      const nextLiked = !likedByMe;
+      setLikedByMe(nextLiked);
+      setLikesCount((c) => (nextLiked ? c + 1 : Math.max(0, c - 1)));
+      await toggleSupabaseCommentLike(comment.id, authUser.uid, likedByMe);
+      onRefreshSupabaseComments();
+      return;
+    }
+    await toggleVideoCommentLike(videoId, comment.id, authUser.uid, likedByMe);
+  };
+
+  return (
+    <div className="flex gap-3 items-start">
+      <div
+        className="w-9 h-9 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
+        style={{ backgroundColor: comment.authorColor }}
+      >
+        {comment.authorInitials}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-semibold text-zinc-900 dark:text-white">{comment.author}</span>
+          <span className="text-zinc-500 dark:text-zinc-400">{comment.timeAgo}</span>
+        </div>
+        <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+          {comment.text}
+        </p>
+        <div className="mt-1.5 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleLikeClick}
+            className={`flex items-center gap-1 text-xs cursor-pointer ${
+              likedByMe
+                ? 'text-[#FF0033] font-semibold'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <ThumbsUp className={`w-3.5 h-3.5 ${likedByMe ? 'fill-current' : ''}`} />
+            <span className="tabular-nums">{likesCount}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const WatchView: React.FC<WatchViewProps> = ({
   video,
@@ -58,10 +161,13 @@ export const WatchView: React.FC<WatchViewProps> = ({
   isSavedWatchLater,
   onToggleWatchLater,
   onAddComment,
-  onToggleCommentLike,
+  onToggleCommentLike: _onToggleCommentLike,
   theaterMode,
   onToggleTheaterMode,
   lang = 'th',
+  authUser,
+  dbBackend,
+  onSignIn,
 }) => {
   const isEn = lang === 'en';
   const [currentTime, setCurrentTime] = useState(0);
@@ -72,7 +178,24 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const [autoplay, setAutoplay] = useState(true);
   const [upNextFilter, setUpNextFilter] = useState<'all' | 'channel' | 'category'>('all');
   const [commentText, setCommentText] = useState('');
-  const [commentSort, setCommentSort] = useState<'top' | 'newest'>('top');
+  const [commentSort, setCommentSort] = useState<'top' | 'newest'>('newest');
+  const [remoteComments, setRemoteComments] = useState<CommentItem[]>([]);
+
+  const loadSupabaseComments = useCallback(async () => {
+    const items = await fetchSupabaseVideoComments(video.id, authUser?.uid ?? null, lang);
+    setRemoteComments(items);
+  }, [video.id, authUser?.uid, lang]);
+
+  useEffect(() => {
+    if (dbBackend === 'supabase') {
+      void loadSupabaseComments();
+      return;
+    }
+    const unsub = subscribeVideoComments(video.id, lang, (items) => {
+      setRemoteComments(items);
+    });
+    return () => unsub();
+  }, [dbBackend, video.id, lang, loadSupabaseComments]);
 
   const channel = channels[video.channelId] || Object.values(channels)[0];
 
@@ -99,15 +222,23 @@ export const WatchView: React.FC<WatchViewProps> = ({
     }
   };
 
-  const handleSubmitComment = (e: React.FormEvent) => {
+  const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = commentText.trim();
     if (!trimmed) return;
-    onAddComment(video.id, trimmed);
+    if (!authUser) {
+      onSignIn();
+      return;
+    }
     setCommentText('');
+    await onAddComment(video.id, trimmed);
+    if (dbBackend === 'supabase') {
+      void loadSupabaseComments();
+    }
   };
 
-  const sortedComments: CommentItem[] = [...video.comments].sort((a, b) =>
+  const mergedComments = remoteComments.length > 0 ? remoteComments : video.comments;
+  const sortedComments: CommentItem[] = [...mergedComments].sort((a, b) =>
     commentSort === 'top' ? b.likes - a.likes : 0
   );
 
@@ -388,8 +519,8 @@ export const WatchView: React.FC<WatchViewProps> = ({
         <div className="flex items-center gap-6 mb-5">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
             {isEn
-              ? `${video.comments.length} Comments`
-              : `ความคิดเห็น ${video.comments.length} รายการ`}
+              ? `${sortedComments.length} Comments`
+              : `ความคิดเห็น ${sortedComments.length} รายการ`}
           </h2>
           <button
             type="button"
@@ -407,15 +538,39 @@ export const WatchView: React.FC<WatchViewProps> = ({
 
         {/* Add Comment Form */}
         <form onSubmit={handleSubmitComment} className="flex gap-3 items-start mb-6">
-          <div className="w-9 h-9 rounded-full bg-[#FF0033] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-            {isEn ? 'You' : 'คุณ'}
+          <div className="w-9 h-9 rounded-full bg-purple-600 text-white text-xs font-semibold flex items-center justify-center shrink-0 overflow-hidden">
+            {authUser?.photoURL ? (
+              <img
+                src={authUser.photoURL}
+                alt={authUser.displayName || 'User'}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span>
+                {authUser?.displayName
+                  ? authUser.displayName.slice(0, 2).toUpperCase()
+                  : isEn
+                    ? 'You'
+                    : 'คุณ'}
+              </span>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <input
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder={isEn ? 'Add a comment...' : 'เพิ่มความคิดเห็น...'}
+              maxLength={1000}
+              placeholder={
+                authUser
+                  ? isEn
+                    ? 'Add a comment...'
+                    : 'เพิ่มความคิดเห็น...'
+                  : isEn
+                    ? 'Sign in with Google to comment...'
+                    : 'เข้าสู่ระบบด้วย Google เพื่อแสดงความคิดเห็น...'
+              }
               className="w-full pb-1.5 bg-transparent border-b border-zinc-300 dark:border-zinc-700 focus:border-zinc-900 dark:focus:border-white text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
             />
             {commentText.trim().length > 0 && (
@@ -429,9 +584,15 @@ export const WatchView: React.FC<WatchViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white cursor-pointer"
                 >
-                  {isEn ? 'Comment' : 'ส่งความคิดเห็น'}
+                  {authUser
+                    ? isEn
+                      ? 'Comment'
+                      : 'ส่งความคิดเห็น'
+                    : isEn
+                      ? 'Sign in & Comment'
+                      : 'เข้าสู่ระบบเพื่อส่ง'}
                 </button>
               </div>
             )}
@@ -448,67 +609,15 @@ export const WatchView: React.FC<WatchViewProps> = ({
         ) : (
           <div className="space-y-5">
             {sortedComments.map((comment) => (
-              <div key={comment.id} className="flex gap-3 items-start">
-                <div
-                  className="w-9 h-9 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: comment.authorColor }}
-                >
-                  {comment.authorInitials}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-zinc-900 dark:text-white">
-                      {comment.author}
-                    </span>
-                    <span className="text-zinc-500 dark:text-zinc-400">{comment.timeAgo}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
-                    {comment.text}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onToggleCommentLike(video.id, comment.id)}
-                      className={`flex items-center gap-1 text-xs cursor-pointer ${
-                        comment.liked
-                          ? 'text-[#FF0033] font-semibold'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-                      }`}
-                    >
-                      <ThumbsUp className={`w-3.5 h-3.5 ${comment.liked ? 'fill-current' : ''}`} />
-                      <span className="tabular-nums">{comment.likes}</span>
-                    </button>
-                  </div>
-
-                  {comment.replies && comment.replies.length > 0 && (
-                    <div className="mt-3 pl-3 space-y-3 border-t border-zinc-200/70 dark:border-zinc-800 pt-3">
-                      {comment.replies.map((reply) => (
-                        <div key={reply.id} className="flex gap-2.5 items-start">
-                          <div
-                            className="w-6 h-6 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: reply.authorColor }}
-                          >
-                            {reply.authorInitials}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 text-xs">
-                              <span className="font-semibold text-zinc-900 dark:text-white">
-                                {reply.author}
-                              </span>
-                              <span className="text-zinc-500 dark:text-zinc-400">
-                                {reply.timeAgo}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-sm text-zinc-800 dark:text-zinc-200">
-                              {reply.text}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <CommentRow
+                key={comment.id}
+                videoId={video.id}
+                comment={comment}
+                authUser={authUser}
+                dbBackend={dbBackend}
+                onSignIn={onSignIn}
+                onRefreshSupabaseComments={() => void loadSupabaseComments()}
+              />
             ))}
           </div>
         )}

@@ -905,6 +905,14 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // Safe public Supabase client configuration read from Secrets / env vars
+  app.get('/api/supabase/config', (_req, res) => {
+    const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    const valid = /^https:\/\/[a-zA-Z0-9.-]+/.test(url) && anonKey.length > 0;
+    res.json(valid ? { enabled: true, url, anonKey } : { enabled: false, url: '', anonKey: '' });
+  });
+
   app.get('/api/youtube/channel', async (req, res) => {
     const query = typeof req.query.query === 'string' ? req.query.query : '';
     const forceRefresh = req.query.refresh === '1';
