@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,7 +10,12 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const rawPort = process.env.PORT?.trim();
+const PORT: number | string = rawPort
+  ? /^\d+$/.test(rawPort)
+    ? Number(rawPort)
+    : rawPort
+  : 3000;
 const CHANNEL_ID_RE = /^UC[a-zA-Z0-9_-]{22}$/;
 const VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const HANDLE_RE = /^@[a-zA-Z0-9_.-]{3,30}$/;
@@ -899,10 +905,18 @@ const knownVideoIdsByChannel = new Map<string, Set<string>>();
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndexPath = path.join(distDir, 'index.html');
+  const isRunningCompiledJs = __filename.endsWith('.js');
+  const hasBuiltDist = fs.existsSync(distIndexPath);
+  const isProduction =
+    process.env.NODE_ENV === 'production' || (isRunningCompiledJs && hasBuiltDist);
+
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    res.json({ ok: true, mode: isProduction ? 'production' : 'development' });
   });
 
   // Safe public Supabase client configuration read from Secrets / env vars
@@ -961,6 +975,7 @@ async function startServer() {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
     let clients = sseClients.get(channelId);
@@ -988,7 +1003,7 @@ async function startServer() {
   });
 
   // Lightweight 25s real-time RSS delta poll for active SSE channels
-  setInterval(async () => {
+  const rssPollTimer = setInterval(async () => {
     for (const [channelId, clients] of sseClients.entries()) {
       if (clients.size === 0) continue;
       try {
@@ -1045,24 +1060,80 @@ async function startServer() {
     }
   }, 25000);
 
-  if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+  const serveBuiltFrontend = () => {
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'Not found' });
+        return;
+      }
+      if (!fs.existsSync(distIndexPath)) {
+        res.status(503).send('Application build not found. Run "npm run build" first.');
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(distIndexPath);
     });
-    app.use(vite.middlewares);
+  };
+
+  if (!isProduction) {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } catch (err) {
+      if (hasBuiltDist) {
+        console.warn('Vite dev middleware unavailable, serving built dist/ instead:', err);
+        serveBuiltFrontend();
+      } else {
+        throw err;
+      }
+    }
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+    serveBuiltFrontend();
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`DICETUBE server running on http://0.0.0.0:${PORT}`);
-  });
+  const server =
+    typeof PORT === 'number'
+      ? app.listen(PORT, '0.0.0.0', () => {
+          console.log(`DICETUBE server running on http://0.0.0.0:${PORT}`);
+        })
+      : app.listen(PORT, () => {
+          console.log(`DICETUBE server listening on ${PORT}`);
+        });
+
+  const shutdown = () => {
+    clearInterval(rssPollTimer);
+    for (const clients of sseClients.values()) {
+      for (const client of clients) {
+        if (!client.writableEnded) {
+          client.end();
+        }
+      }
+    }
+    sseClients.clear();
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {
