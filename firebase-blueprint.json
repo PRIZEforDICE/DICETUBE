@@ -19,7 +19,7 @@
         },
         "lang": {
           "type": "string",
-          "enum": ["th", "en"],
+          "enum": ["th", "en", "zh", "ja", "ko", "id", "vi", "ms"],
           "description": "Preferred UI language."
         },
         "createdAt": {

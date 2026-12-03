@@ -37,7 +37,14 @@ import { FloatingDiceBackground } from './components/FloatingDiceBackground';
 import { SupabaseAuthModal } from './components/SupabaseAuthModal';
 import { IntroSplash } from './components/IntroSplash';
 import { rankVideosByQuery } from './utils/searchAlgorithm';
-import { Language, translateCategory } from './i18n/translations';
+import {
+  formatNumberForLang,
+  formatRelativeSeconds,
+  getUiText,
+  isSupportedLanguage,
+  Language,
+  translateCategory,
+} from './i18n/translations';
 import { auth, googleProvider } from './lib/firebase';
 import {
   addVideoComment,
@@ -70,12 +77,12 @@ export default function App() {
   const [lang, setLang] = useState<Language>(() => {
     try {
       const saved = window.localStorage.getItem('dicetube_lang');
-      return saved === 'en' ? 'en' : 'th';
+      return isSupportedLanguage(saved) ? saved : 'th';
     } catch {
       return 'th';
     }
   });
-  const isEn = lang === 'en';
+  const t = getUiText(lang);
   const [channel, setChannel] = useState<Channel>(INITIAL_DICE_CHANNEL);
   const [extraChannels, setExtraChannels] = useState<Channel[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -257,24 +264,13 @@ export default function App() {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
       const code = (error as { code?: string })?.code;
+      const currentText = getUiText(langRef.current);
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthNotice(
-          langRef.current === 'en'
-            ? 'Sign-in window was closed. Click "Sign in" whenever you are ready.'
-            : 'ปิดหน้าต่างเข้าสู่ระบบแล้ว สามารถกด "เข้าสู่ระบบ" ใหม่อีกครั้งได้ทุกเมื่อ'
-        );
+        setAuthNotice(currentText.authPopupClosed);
       } else if (code === 'auth/popup-blocked') {
-        setAuthNotice(
-          langRef.current === 'en'
-            ? 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
-            : 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัปสำหรับเว็บไซต์นี้แล้วลองใหม่อีกครั้ง'
-        );
+        setAuthNotice(currentText.authPopupBlocked);
       } else {
-        setAuthNotice(
-          langRef.current === 'en'
-            ? 'Could not complete Google Sign-In. Please try again.'
-            : 'ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
-        );
+        setAuthNotice(currentText.authSignInFailed);
       }
     } finally {
       authBusyRef.current = false;
@@ -338,7 +334,7 @@ export default function App() {
       const resp = await fetch(url);
       const data = await resp.json();
       if (!resp.ok) {
-        setFetchError(data.error || 'ไม่สามารถซิงค์ข้อมูลช่อง @dice.sonray ได้');
+        setFetchError(data.error || getUiText(langRef.current).syncChannelError);
         return;
       }
 
@@ -366,7 +362,7 @@ export default function App() {
         });
       }
     } catch {
-      setFetchError('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์เพื่อดึงข้อมูลจาก YouTube ได้');
+      setFetchError(getUiText(langRef.current).syncServerError);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -606,10 +602,10 @@ export default function App() {
               comments: [
                 {
                   id: `c-${Date.now()}`,
-                  author: 'คุณ',
-                  authorInitials: 'คุณ',
+                  author: t.youLabel,
+                  authorInitials: t.youLabel.slice(0, 2).toUpperCase(),
                   authorColor: '#FF0033',
-                  timeAgo: 'เมื่อสักครู่',
+                  timeAgo: formatRelativeSeconds(0, lang),
                   text,
                   likes: 0,
                 },
@@ -746,14 +742,14 @@ export default function App() {
   }, [visibleLimit, activeSection, homeRegularTotal, filteredVideos.length]);
 
   const renderSectionHeader = () => {
+    const countText = formatNumberForLang(filteredVideos.length, lang);
+
     if (activeSection === 'videos') {
       return (
         <div className="mb-5 flex items-center gap-2.5">
           <Film className="w-5 h-5 text-[#FF0033]" />
           <h1 className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">
-            {isEn
-              ? `All Videos (${filteredVideos.length.toLocaleString()})`
-              : `วิดีโอทั้งหมด (${filteredVideos.length.toLocaleString()})`}
+            {t.allVideosHeader(countText)}
           </h1>
         </div>
       );
@@ -764,9 +760,7 @@ export default function App() {
         <div className="mb-5 flex items-center gap-2.5">
           <Zap className="w-5 h-5 text-[#FF0033]" />
           <h1 className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">
-            {isEn
-              ? `All Shorts (${filteredVideos.length.toLocaleString()})`
-              : `Shorts ทั้งหมด (${filteredVideos.length.toLocaleString()})`}
+            {t.allShortsHeader(countText)}
           </h1>
         </div>
       );
@@ -777,9 +771,7 @@ export default function App() {
         <div className="mb-5 flex items-center gap-2.5">
           <Radio className="w-5 h-5 text-[#FF0033]" />
           <h1 className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">
-            {isEn
-              ? `Past Live Streams (${filteredVideos.length.toLocaleString()})`
-              : `ไลฟ์สดที่ผ่านมา (${filteredVideos.length.toLocaleString()})`}
+            {t.pastLiveHeader(countText)}
           </h1>
         </div>
       );
@@ -788,21 +780,13 @@ export default function App() {
     const sessionNotice = authUser ? (
       <div className="mb-5 px-4 py-2.5 rounded-xl bg-purple-50/75 dark:bg-purple-500/10 backdrop-blur-md border border-purple-200/60 dark:border-purple-400/20 flex items-center gap-2.5 text-xs sm:text-sm text-purple-900 dark:text-purple-200">
         <CheckCircle2 className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
-        <span>
-          {isEn
-            ? 'Signed in — Watch History, Watch Later, and Liked Videos are automatically saved to your account.'
-            : 'เข้าสู่ระบบแล้ว — ประวัติการรับชม ดูภายหลัง และวิดีโอที่ชอบจะถูกบันทึกไว้ในบัญชีของคุณอัตโนมัติ'}
-        </span>
+        <span>{t.signedInSaveNotice}</span>
       </div>
     ) : (
       <div className="mb-5 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
         <div className="flex items-center gap-2.5 min-w-0">
           <Info className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
-          <span>
-            {isEn
-              ? 'Watch History, Watch Later, and Liked Videos are not saved whenever you leave the website. We apologize for the inconvenience.'
-              : 'ประวัติการรับชม ดูภายหลัง วิดีโอที่ชอบ จะไม่ถูกบันทึกทุกครั้งที่ออกจากเว็บไซต์ ขออภัยในความไม่สะดวก'}
-          </span>
+          <span>{t.sessionNotSavedNotice}</span>
         </div>
         <button
           type="button"
@@ -810,7 +794,7 @@ export default function App() {
           disabled={authBusy}
           className="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
-          {isEn ? 'Sign in with Google to save' : 'เข้าสู่ระบบเพื่อบันทึกถาวร'}
+          {t.signInWithGoogleToSave}
         </button>
       </div>
     );
@@ -822,7 +806,7 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <HistoryIcon className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
               <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-                {isEn ? 'Watch History' : 'ประวัติการเข้าชม'}
+                {t.watchHistoryTitle}
               </h1>
             </div>
             {historyIds.length > 0 && (
@@ -832,7 +816,7 @@ export default function App() {
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Clear all history' : 'ล้างประวัติทั้งหมด'}</span>
+                <span>{t.clearAllHistory}</span>
               </button>
             )}
           </div>
@@ -847,7 +831,7 @@ export default function App() {
           <div className="mb-3 flex items-center gap-2.5">
             <Clock className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
             <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-              {isEn ? 'Watch Later' : 'ดูภายหลัง'}
+              {t.watchLaterTitle}
             </h1>
           </div>
           {sessionNotice}
@@ -861,7 +845,7 @@ export default function App() {
           <div className="mb-3 flex items-center gap-2.5">
             <ThumbsUp className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
             <h1 className="text-xl font-bold text-zinc-900 dark:text-white">
-              {isEn ? 'Liked Videos' : 'วิดีโอที่ชอบ'}
+              {t.likedVideosTitle}
             </h1>
           </div>
           {sessionNotice}
@@ -924,9 +908,7 @@ export default function App() {
         <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl bg-zinc-900 dark:bg-zinc-800 text-white border border-white/15 shadow-2xl p-3.5 flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold text-[#FF4E45]">
-              {isEn
-                ? `New upload from ${DICE_YOUTUBE_HANDLE}`
-                : `มีคลิปใหม่จาก ${DICE_YOUTUBE_HANDLE}`}
+              {t.newUploadFrom(DICE_YOUTUBE_HANDLE)}
             </div>
             <p className="mt-0.5 text-sm font-medium line-clamp-1">{newVideoNotice.title}</p>
           </div>
@@ -935,12 +917,12 @@ export default function App() {
             onClick={() => handleOpenVideo(newVideoNotice)}
             className="px-3 py-1.5 rounded-full bg-[#FF0033] hover:bg-red-700 text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
           >
-            {isEn ? 'Watch' : 'ดูเลย'}
+            {t.watchNow}
           </button>
           <button
             type="button"
             onClick={() => setNewVideoNotice(null)}
-            aria-label={isEn ? 'Dismiss notification' : 'ปิดการแจ้งเตือน'}
+            aria-label={t.dismissNotification}
             className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -1010,23 +992,17 @@ export default function App() {
                       </div>
                       <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 tabular-nums">
                         {channel.handle} & @tadalabels (DICE)
-                        {videos.length > 0 &&
-                          (isEn ? (
-                            <>
-                              {' · '}
-                              {videos.length.toLocaleString()} total items (Videos{' '}
-                              {archiveStats.videosCount.toLocaleString()} · Shorts{' '}
-                              {archiveStats.shortsCount.toLocaleString()} · Live{' '}
-                              {archiveStats.liveCount.toLocaleString()})
-                            </>
-                          ) : (
-                            <>
-                              {' · '}รวมสื่อทั้งหมด {videos.length.toLocaleString()} รายการ (วิดีโอ{' '}
-                              {archiveStats.videosCount.toLocaleString()} · Shorts{' '}
-                              {archiveStats.shortsCount.toLocaleString()} · ไลฟ์สด{' '}
-                              {archiveStats.liveCount.toLocaleString()})
-                            </>
-                          ))}
+                        {videos.length > 0 && (
+                          <>
+                            {' · '}
+                            {t.totalItemsLine(
+                              formatNumberForLang(videos.length, lang),
+                              formatNumberForLang(archiveStats.videosCount, lang),
+                              formatNumberForLang(archiveStats.shortsCount, lang),
+                              formatNumberForLang(archiveStats.liveCount, lang)
+                            )}
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -1037,7 +1013,7 @@ export default function App() {
                     rel="noopener noreferrer"
                     className="h-9 px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
-                    <span>{isEn ? 'Subscribe on YouTube' : 'ติดตามบน YouTube'}</span>
+                    <span>{t.subscribeOnYoutube}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -1058,7 +1034,7 @@ export default function App() {
                             onClick={() => {
                               categoryScrollRef.current?.scrollBy({ left: -260, behavior: 'smooth' });
                             }}
-                            aria-label={isEn ? 'Scroll categories left' : 'เลื่อนเมนูไปทางซ้าย'}
+                            aria-label={t.scrollCategoriesLeft}
                             className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#221c33]/90 backdrop-blur-md border border-purple-200/70 dark:border-white/15 shadow-sm flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#2e2644] cursor-pointer"
                           >
                             <ChevronLeft className="w-4 h-4" />
@@ -1097,7 +1073,7 @@ export default function App() {
                             onClick={() => {
                               categoryScrollRef.current?.scrollBy({ left: 260, behavior: 'smooth' });
                             }}
-                            aria-label={isEn ? 'Scroll categories right' : 'เลื่อนเมนูไปทางขวา'}
+                            aria-label={t.scrollCategoriesRight}
                             className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#221c33]/90 backdrop-blur-md border border-purple-200/70 dark:border-white/15 shadow-sm flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#2e2644] cursor-pointer"
                           >
                             <ChevronRight className="w-4 h-4" />
@@ -1109,16 +1085,15 @@ export default function App() {
                     <div />
                   )}
 
-                  {/* Combined Sort Dropdown: ล่าสุด · ยอดนิยม · เก่าสุด */}
+                  {/* Combined Sort Dropdown */}
                   {(() => {
                     const sortOptions: { id: SortMode; label: string }[] = [
-                      { id: 'newest', label: isEn ? 'Latest' : 'ล่าสุด' },
-                      { id: 'popular', label: isEn ? 'Popular' : 'ยอดนิยม' },
-                      { id: 'oldest', label: isEn ? 'Oldest' : 'เก่าสุด' },
+                      { id: 'newest', label: t.sortLatest },
+                      { id: 'popular', label: t.sortPopular },
+                      { id: 'oldest', label: t.sortOldest },
                     ];
                     const currentSortLabel =
-                      sortOptions.find((o) => o.id === sortMode)?.label ??
-                      (isEn ? 'Latest' : 'ล่าสุด');
+                      sortOptions.find((o) => o.id === sortMode)?.label ?? t.sortLatest;
 
                     return (
                       <div ref={sortDropdownRef} className="relative shrink-0">
@@ -1141,7 +1116,7 @@ export default function App() {
                         {sortMenuOpen && (
                           <div
                             role="listbox"
-                            aria-label={isEn ? 'Sort videos' : 'เรียงลำดับวิดีโอ'}
+                            aria-label={t.sortVideosAria}
                             className="absolute right-0 mt-1.5 w-36 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-xl py-1 z-40"
                           >
                             {sortOptions.map((opt) => {
@@ -1179,37 +1154,20 @@ export default function App() {
                 {searchQuery.trim() && (
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-400 tabular-nums">
                     <p>
-                      {isEn ? (
-                        <>
-                          Search results for{' '}
-                          <span className="font-semibold text-zinc-900 dark:text-white">
-                            “{searchQuery}”
-                          </span>{' '}
-                          ·{' '}
-                          {activeSection === 'home'
-                            ? `${homeRegularTotal.toLocaleString()} videos${
-                                separatedShorts.length > 0
-                                  ? ` · ${separatedShorts.length.toLocaleString()} Shorts (shown separately)`
-                                  : ''
-                              }`
-                            : `${filteredVideos.length.toLocaleString()} items found`}
-                        </>
-                      ) : (
-                        <>
-                          ผลการค้นหาสำหรับ{' '}
-                          <span className="font-semibold text-zinc-900 dark:text-white">
-                            “{searchQuery}”
-                          </span>{' '}
-                          ·{' '}
-                          {activeSection === 'home'
-                            ? `วิดีโอและไลฟ์สด ${homeRegularTotal.toLocaleString()} รายการ${
-                                separatedShorts.length > 0
-                                  ? ` · Shorts แยกต่างหาก ${separatedShorts.length.toLocaleString()} รายการ`
-                                  : ''
-                              }`
-                            : `พบ ${filteredVideos.length.toLocaleString()} รายการ`}
-                        </>
-                      )}
+                      {t.searchResultsPrefix}{' '}
+                      <span className="font-semibold text-zinc-900 dark:text-white">
+                        “{searchQuery}”
+                      </span>{' '}
+                      ·{' '}
+                      {activeSection === 'home'
+                        ? t.searchResultsHomeCounts(
+                            formatNumberForLang(homeRegularTotal, lang),
+                            separatedShorts.length,
+                            formatNumberForLang(separatedShorts.length, lang)
+                          )
+                        : t.searchResultsSectionCount(
+                            formatNumberForLang(filteredVideos.length, lang)
+                          )}
                     </p>
                   </div>
                 )}
@@ -1225,7 +1183,7 @@ export default function App() {
                       className="px-3.5 py-1.5 rounded-full bg-[#FF0033] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{isEn ? 'Retry' : 'ลองใหม่'}</span>
+                      <span>{t.retry}</span>
                     </button>
                   </div>
                 )}
@@ -1233,9 +1191,7 @@ export default function App() {
                 {isLoading ? (
                   <div>
                     <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-                      {isEn
-                        ? 'Syncing full media archive from @dice.sonray since debut...'
-                        : 'กำลังรวบรวมสื่อทั้งหมดของช่อง @dice.sonray ตั้งแต่คลิปแรกจนถึงปัจจุบัน...'}
+                      {t.syncingArchiveMessage}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8">
                       {Array.from({ length: 12 }).map((_, idx) => (
@@ -1255,19 +1211,17 @@ export default function App() {
                 ) : displayedVideos.length === 0 && separatedShorts.length === 0 ? (
                   <div className="py-20 text-center">
                     <p className="text-base font-semibold text-zinc-800 dark:text-zinc-200">
-                      {isEn ? 'No matching videos found' : 'ไม่พบวิดีโอที่ตรงกับคำค้นหา'}
+                      {t.noMatchingVideos}
                     </p>
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                      {isEn
-                        ? 'Try another keyword (e.g., Documentary, Vlog, Mona Lisa, Otto, APO, MV) or browse all @dice.sonray media.'
-                        : 'ลองเปลี่ยนคำค้นหา (เช่น สอนที, รอซิส, Otto, APO, MV, Fancon) หรือดูสื่อทั้งหมดของช่อง @dice.sonray'}
+                      {t.noMatchingHint}
                     </p>
                     <button
                       type="button"
                       onClick={handleGoHome}
                       className="mt-4 px-5 py-2 rounded-full text-sm font-semibold bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90 cursor-pointer"
                     >
-                      {isEn ? 'View All Media' : 'ดูสื่อทั้งหมด'}
+                      {t.viewAllMedia}
                     </button>
                   </div>
                 ) : (
@@ -1280,9 +1234,7 @@ export default function App() {
                             <div className="flex items-center gap-2">
                               <Film className="w-5 h-5 text-[#FF0033]" />
                               <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
-                                {isEn
-                                  ? `Videos & Live (${homeRegularTotal.toLocaleString()})`
-                                  : `วิดีโอและไลฟ์สด (${homeRegularTotal.toLocaleString()})`}
+                                {t.videosAndLiveCount(formatNumberForLang(homeRegularTotal, lang))}
                               </h2>
                             </div>
                             <button
@@ -1292,9 +1244,7 @@ export default function App() {
                             >
                               <Zap className="w-3.5 h-3.5 text-[#FF0033]" />
                               <span>
-                                {isEn
-                                  ? `Matching Shorts (${separatedShorts.length.toLocaleString()})`
-                                  : `ดู Shorts ที่ตรงกัน (${separatedShorts.length.toLocaleString()})`}
+                                {t.matchingShorts(formatNumberForLang(separatedShorts.length, lang))}
                               </span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </button>
@@ -1338,9 +1288,9 @@ export default function App() {
                             <div className="flex items-center gap-2">
                               <Zap className="w-5 h-5 text-[#FF0033]" />
                               <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
-                                {isEn
-                                  ? `Shorts (${separatedShorts.length.toLocaleString()})`
-                                  : `คลิป Shorts แยกต่างหาก (${separatedShorts.length.toLocaleString()})`}
+                                {t.shortsSeparatedTitle(
+                                  formatNumberForLang(separatedShorts.length, lang)
+                                )}
                               </h2>
                             </div>
                             <button
@@ -1348,7 +1298,7 @@ export default function App() {
                               onClick={() => handleSelectSection('shorts')}
                               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-zinc-900 dark:text-zinc-100 transition-colors cursor-pointer whitespace-nowrap"
                             >
-                              <span>{isEn ? 'View all Shorts' : 'ดู Shorts ทั้งหมด'}</span>
+                              <span>{t.viewAllShorts}</span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -1375,9 +1325,13 @@ export default function App() {
                       (activeSection === 'home' ? homeRegularTotal : filteredVideos.length) && (
                       <div ref={loadMoreRef} className="mt-10 flex flex-col items-center gap-3">
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-                          {isEn
-                            ? `Showing ${displayedVideos.length.toLocaleString()} of ${(activeSection === 'home' ? homeRegularTotal : filteredVideos.length).toLocaleString()} items`
-                            : `แสดง ${displayedVideos.length.toLocaleString()} จาก ${(activeSection === 'home' ? homeRegularTotal : filteredVideos.length).toLocaleString()} รายการ`}
+                          {t.showingOf(
+                            formatNumberForLang(displayedVideos.length, lang),
+                            formatNumberForLang(
+                              activeSection === 'home' ? homeRegularTotal : filteredVideos.length,
+                              lang
+                            )
+                          )}
                         </p>
                         <button
                           type="button"
@@ -1393,7 +1347,7 @@ export default function App() {
                           }
                           className="px-6 py-2.5 rounded-full bg-white/70 hover:bg-white/95 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/60 dark:border-white/15 text-sm font-semibold transition-colors cursor-pointer"
                         >
-                          {isEn ? 'Load more' : 'โหลดเพิ่มเติม'}
+                          {t.loadMore}
                         </button>
                       </div>
                     )}
@@ -1402,11 +1356,7 @@ export default function App() {
 
                 <footer className="mt-12 pt-5 border-t border-purple-200/50 dark:border-white/10 space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span>
-                      {isEn
-                        ? `DICETUBE · Official archive for ${DICE_YOUTUBE_HANDLE} & @tadalabels (DICE)`
-                        : `DICETUBE · ศูนย์รวมสื่อทางการ ${DICE_YOUTUBE_HANDLE} และเฉพาะผลงาน DICE บน @tadalabels`}
-                    </span>
+                    <span>{t.footerTagline(DICE_YOUTUBE_HANDLE)}</span>
                     <div className="flex items-center gap-4">
                       <a
                         href="https://prizefordice.com"
@@ -1414,21 +1364,19 @@ export default function App() {
                         rel="noopener noreferrer"
                         className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4"
                       >
-                        {isEn ? 'Back to Website (prizefordice.com)' : 'กลับสู่เว็บไซต์ (prizefordice.com)'}
+                        {t.backToWebsiteFull}
                       </a>
                       <button
                         type="button"
                         onClick={() => handleSelectSection('terms')}
                         className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4 cursor-pointer"
                       >
-                        {isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (Terms of Service)'}
+                        {t.termsOfServiceFull}
                       </button>
                     </div>
                   </div>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-500">
-                    {isEn
-                      ? 'This website is under continuous development. If any error occurs, please contact the developer promptly.'
-                      : 'ขณะนี้เว็บไซต์อยู่ในระหว่างการพัฒนาอย่างต่อเนื่อง หากเกิดข้อผิดพลาดกรุณาติดต่อผู้พัฒนาโดยด่วน'}
+                    {t.devNotice}
                   </p>
                 </footer>
               </div>
@@ -1453,7 +1401,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAuthNotice(null)}
-            aria-label={isEn ? 'Dismiss notice' : 'ปิดการแจ้งเตือน'}
+            aria-label={t.dismissNotice}
             className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />

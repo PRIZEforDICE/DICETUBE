@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Menu, Search, X, RefreshCw, Sun, Moon, Globe, ExternalLink, Check, LogIn, LogOut } from 'lucide-react';
 import { VideoItem } from '../types/video';
 import { QUICK_SEARCH_PRESETS, rankVideosByQuery } from '../utils/searchAlgorithm';
-import { Language, translateCategory } from '../i18n/translations';
+import { getUiText, Language, LANGUAGE_OPTIONS, translateCategory } from '../i18n/translations';
 import { AppUser } from '../lib/supabaseSync';
 
 interface TopBarProps {
@@ -44,6 +44,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSignIn,
   onSignOut,
 }) => {
+  const t = getUiText(lang);
+  const currentLangOption = LANGUAGE_OPTIONS.find((o) => o.code === lang) ?? LANGUAGE_OPTIONS[0];
   const [focused, setFocused] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -64,8 +66,19 @@ export const TopBar: React.FC<TopBarProps> = ({
         setAccountMenuOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLangMenuOpen(false);
+        setAccountMenuOpen(false);
+        setFocused(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const rankedSuggestions = useMemo(() => {
@@ -80,7 +93,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onToggleSidebar}
-          aria-label={lang === 'en' ? 'Toggle sidebar' : 'สลับแถบเมนูด้านข้าง'}
+          aria-label={t.toggleSidebar}
           className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
         >
           <Menu className="w-5 h-5" />
@@ -89,7 +102,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onGoHome}
-          aria-label={lang === 'en' ? 'DICETUBE Home' : 'DICETUBE หน้าแรก'}
+          aria-label={t.homeAria}
           className="flex items-center whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 rounded-md"
         >
           {!logoFailed ? (
@@ -140,19 +153,15 @@ export const TopBar: React.FC<TopBarProps> = ({
               value={searchQuery}
               onFocus={() => setFocused(true)}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={
-                lang === 'en'
-                  ? 'Search songs, members, VLOG, DOCUMENTARY, debut clips...'
-                  : 'ค้นหาเพลง เมมเบอร์ VLOG DOCUMENTARY คลิปเก่า...'
-              }
-              aria-label={lang === 'en' ? 'Search videos' : 'ค้นหาวิดีโอ'}
+              placeholder={t.searchPlaceholder}
+              aria-label={t.searchVideosAria}
               className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                aria-label={lang === 'en' ? 'Clear search' : 'ล้างคำค้นหา'}
+                aria-label={t.clearSearchAria}
                 className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -161,7 +170,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
           <button
             type="submit"
-            aria-label={lang === 'en' ? 'Search' : 'ค้นหา'}
+            aria-label={t.searchSubmitAria}
             className="h-10 px-4 sm:px-5 rounded-r-full border border-l-0 border-purple-200/70 dark:border-white/15 bg-white/75 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" />
@@ -172,7 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {focused && !searchQuery.trim() && (
           <div className="absolute left-0 right-12 mt-1.5 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg p-3 z-50">
             <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
-              {lang === 'en' ? 'Try searching by category or era' : 'ลองค้นหาตามแนวคลิป'}
+              {t.trySearchTitle}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_SEARCH_PRESETS.map((preset) => (
@@ -186,7 +195,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 transition-colors cursor-pointer"
                 >
-                  {lang === 'en' ? preset.labelEn : preset.label}
+                  {t.presetLabels[preset.query] ?? (lang === 'th' ? preset.label : preset.labelEn)}
                 </button>
               ))}
             </div>
@@ -225,46 +234,37 @@ export const TopBar: React.FC<TopBarProps> = ({
           href="https://prizefordice.com"
           target="_blank"
           rel="noopener noreferrer"
-          title={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
-          aria-label={lang === 'en' ? 'Back to prizefordice.com' : 'กลับสู่เว็บไซต์ prizefordice.com'}
+          title={t.backToWebsiteTitle}
+          aria-label={t.backToWebsiteTitle}
           className="h-9 px-2.5 sm:px-3.5 rounded-full border border-purple-200/70 dark:border-white/15 bg-white/65 hover:bg-white/90 dark:bg-white/5 dark:hover:bg-white/15 backdrop-blur-md text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden lg:inline">
-            {lang === 'en' ? 'Back to Website' : 'กลับสู่เว็บไซต์'}
-          </span>
+          <span className="hidden lg:inline">{t.backToWebsiteShort}</span>
         </a>
 
         <button
           type="button"
           onClick={onRefreshSync}
           disabled={isRefreshing}
-          title={lang === 'en' ? 'Sync latest videos' : 'อัปเดตคลิป'}
+          title={t.syncVideosTitle}
           className="h-9 px-3 sm:px-3.5 rounded-full border border-purple-200/60 dark:border-white/10 bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-4 h-4 text-[#FF0033] ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">
-            {isRefreshing
-              ? lang === 'en'
-                ? 'Syncing...'
-                : 'กำลังซิงค์...'
-              : lang === 'en'
-                ? 'Sync'
-                : 'อัปเดตคลิป'}
-          </span>
+          <span className="hidden sm:inline">{isRefreshing ? t.syncing : t.sync}</span>
         </button>
 
-        {/* Globe Language Selector */}
+        {/* Globe Language Selector (8 languages) */}
         <div ref={langMenuRef} className="relative">
           <button
             type="button"
             onClick={() => setLangMenuOpen((o) => !o)}
-            aria-label={lang === 'en' ? 'Select language' : 'เลือกภาษา'}
+            aria-label={t.selectLanguage}
             aria-expanded={langMenuOpen}
-            title={lang === 'en' ? 'Language (EN)' : 'ภาษา (TH)'}
+            aria-haspopup="listbox"
+            title={currentLangOption.label}
             className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               langMenuOpen
-                ? 'bg-zinc-200 dark:bg-zinc-700 text-zinc-900 dark:text-white'
+                ? 'bg-purple-100 dark:bg-purple-500/25 text-purple-700 dark:text-purple-200'
                 : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
             }`}
           >
@@ -272,42 +272,39 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {langMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg py-1.5 z-50">
-              <div className="px-3 py-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-                {lang === 'en' ? 'Select language' : 'เลือกภาษา'}
+            <div
+              role="listbox"
+              aria-label={t.selectLanguage}
+              className="absolute right-0 mt-2 w-64 rounded-2xl bg-white/95 dark:bg-[#1a1528]/95 backdrop-blur-xl border border-purple-200/70 dark:border-white/15 shadow-2xl p-2 z-50"
+            >
+              <div className="px-3 pt-1 pb-2 text-xs font-medium text-zinc-400 dark:text-zinc-400">
+                {t.selectLanguage}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeLang('th');
-                  setLangMenuOpen(false);
-                }}
-                className="w-full px-3 py-2 text-left text-sm flex items-center justify-between gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400">
-                    TH
-                  </span>
-                  <span>ภาษาไทย</span>
-                </span>
-                {lang === 'th' && <Check className="w-4 h-4 text-[#FF0033]" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeLang('en');
-                  setLangMenuOpen(false);
-                }}
-                className="w-full px-3 py-2 text-left text-sm flex items-center justify-between gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400">
-                    EN
-                  </span>
-                  <span>English</span>
-                </span>
-                {lang === 'en' && <Check className="w-4 h-4 text-[#FF0033]" />}
-              </button>
+              <div className="space-y-0.5">
+                {LANGUAGE_OPTIONS.map((option) => {
+                  const selected = lang === option.code;
+                  return (
+                    <button
+                      key={option.code}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onChangeLang(option.code);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-full text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-gradient-to-r from-[#6C5CE7] to-[#7D66FF] text-white font-semibold shadow-sm'
+                          : 'text-zinc-800 dark:text-zinc-100 hover:bg-purple-50 dark:hover:bg-white/10 font-medium'
+                      }`}
+                    >
+                      <span className="truncate">{option.label}</span>
+                      {selected && <Check className="w-4 h-4 text-white shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -315,24 +312,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={
-            theme === 'dark'
-              ? lang === 'en'
-                ? 'Switch to light mode'
-                : 'เปลี่ยนเป็นโหมดสว่าง'
-              : lang === 'en'
-                ? 'Switch to dark mode'
-                : 'เปลี่ยนเป็นโหมดมืด'
-          }
-          title={
-            theme === 'dark'
-              ? lang === 'en'
-                ? 'Light mode'
-                : 'โหมดสว่าง'
-              : lang === 'en'
-                ? 'Dark mode'
-                : 'โหมดมืด'
-          }
+          aria-label={theme === 'dark' ? t.switchToLightMode : t.switchToDarkMode}
+          title={theme === 'dark' ? t.lightMode : t.darkMode}
           className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
@@ -344,8 +325,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => setAccountMenuOpen((o) => !o)}
-              aria-label={lang === 'en' ? 'Account menu' : 'เมนูบัญชีผู้ใช้'}
-              title={authUser.displayName || (lang === 'en' ? 'Signed in' : 'เข้าสู่ระบบแล้ว')}
+              aria-label={t.accountMenu}
+              title={authUser.displayName || t.signedIn}
               className="w-9 h-9 rounded-full overflow-hidden border border-purple-300/70 dark:border-purple-400/35 bg-purple-600 text-white text-xs font-semibold flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-purple-400/50 transition-all"
             >
               {authUser.photoURL ? (
@@ -364,10 +345,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white/85 dark:bg-[#1a1528]/90 backdrop-blur-xl border border-purple-200/60 dark:border-white/15 shadow-lg py-2 z-50">
                 <div className="px-3.5 pb-2 border-b border-purple-200/40 dark:border-white/10">
                   <p className="text-xs font-semibold text-zinc-900 dark:text-white truncate">
-                    {authUser.displayName || (lang === 'en' ? 'DICETUBE Member' : 'สมาชิก DICETUBE')}
+                    {authUser.displayName || t.memberTitle}
                   </p>
                   <p className="text-[11px] text-purple-600 dark:text-purple-400 mt-0.5">
-                    {lang === 'en' ? 'Cloud sync enabled' : 'บันทึกข้อมูลอัตโนมัติ'}
+                    {t.cloudSyncEnabled}
                   </p>
                 </div>
                 <button
@@ -379,7 +360,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   className="w-full mt-1 px-3.5 py-2 text-left text-sm flex items-center gap-2 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
-                  <span>{lang === 'en' ? 'Sign out' : 'ออกจากระบบ'}</span>
+                  <span>{t.signOut}</span>
                 </button>
               </div>
             )}
@@ -389,11 +370,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onSignIn}
             disabled={authBusy}
-            title={lang === 'en' ? 'Sign in with Google to save your library' : 'เข้าสู่ระบบด้วย Google เพื่อบันทึกประวัติ'}
+            title={t.signInTitle}
             className="h-9 px-3 rounded-full border border-purple-300/70 dark:border-purple-400/30 bg-white/75 hover:bg-white/95 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 backdrop-blur-md text-purple-800 dark:text-purple-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <LogIn className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">{lang === 'en' ? 'Sign in' : 'เข้าสู่ระบบ'}</span>
+            <span className="hidden sm:inline">{t.signIn}</span>
           </button>
         )}
       </div>

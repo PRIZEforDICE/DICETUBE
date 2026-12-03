@@ -5,7 +5,7 @@
 create table if not exists public.user_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   theme text not null default 'light' check (theme in ('light', 'dark')),
-  lang text not null default 'th' check (lang in ('th', 'en')),
+  lang text not null default 'th' check (lang in ('th', 'en', 'zh', 'ja', 'ko', 'id', 'vi', 'ms')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

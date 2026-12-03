@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient, User as SupabaseAuthUser } from '@supabase/supabase-js';
 import { CommentItem } from '../types/video';
-import { Language } from '../i18n/translations';
+import { formatRelativeSeconds, isSupportedLanguage, Language } from '../i18n/translations';
 import { LibraryEntryDoc, sanitizeFirestoreId, UserLibraryState } from './firestoreSync';
 
 export interface AppUser {
@@ -147,7 +147,7 @@ export async function ensureSupabaseUserProfile(
   if (data) {
     return {
       theme: data.theme === 'dark' ? 'dark' : 'light',
-      lang: data.lang === 'en' ? 'en' : 'th',
+      lang: isSupportedLanguage(data.lang) ? data.lang : 'th',
     };
   }
 
@@ -264,15 +264,9 @@ export async function clearSupabaseWatchHistory(uid: string): Promise<void> {
 
 function formatIsoRelative(iso: string, lang: Language): string {
   const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return lang === 'en' ? 'Just now' : 'เมื่อสักครู่';
+  if (!Number.isFinite(ms)) return formatRelativeSeconds(0, lang);
   const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (diffSec < 60) return lang === 'en' ? 'Just now' : 'เมื่อสักครู่';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return lang === 'en' ? `${diffMin}m ago` : `${diffMin} นาทีที่แล้ว`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return lang === 'en' ? `${diffHr}h ago` : `${diffHr} ชั่วโมงที่แล้ว`;
-  const diffDay = Math.floor(diffHr / 24);
-  return lang === 'en' ? `${diffDay}d ago` : `${diffDay} วันที่แล้ว`;
+  return formatRelativeSeconds(diffSec, lang);
 }
 
 export async function fetchSupabaseVideoComments(

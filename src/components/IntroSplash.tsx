@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Language } from '../i18n/translations';
+import { getUiText, Language } from '../i18n/translations';
 
 interface IntroSplashProps {
   lang: Language;
@@ -12,7 +12,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
   isArchiveLoading,
   onFinish,
 }) => {
-  const isEn = lang === 'en';
+  const t = getUiText(lang);
   const [logoFailed, setLogoFailed] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
   const [maxElapsed, setMaxElapsed] = useState(false);
@@ -43,7 +43,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
     <div
       role="status"
       aria-live="polite"
-      aria-label={isEn ? 'Loading DICETUBE' : 'กำลังโหลด DICETUBE'}
+      aria-label={t.loadingAppAria}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center px-6 bg-[#f4efff]/78 dark:bg-[#0e0b16]/82 backdrop-blur-2xl transition-all duration-500 ease-out ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
@@ -150,15 +150,13 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
         </div>
 
         <p className="mt-3.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 tracking-wide">
-          {isEn ? 'Entering DICETUBE...' : 'กำลังเข้าสู่ DICETUBE...'}
+          {t.enteringApp}
         </p>
       </div>
 
       {/* Subtle upcoming Hostinger notice at bottom */}
       <p className="fixed bottom-6 left-4 right-4 text-center text-[11px] text-zinc-500/90 dark:text-zinc-400/80">
-        {isEn
-          ? 'Soon migrating from Render to Hostinger for faster performance'
-          : 'เร็วๆ นี้กำลังจะย้ายโฮสติ้งจาก Render ไปยัง Hostinger เพื่อความรวดเร็วยิ่งขึ้น'}
+        {t.hostingerNotice}
       </p>
     </div>
   );

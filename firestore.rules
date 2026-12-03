@@ -46,7 +46,7 @@ service cloud.firestore {
         && data.theme in ['light', 'dark']
         && data.lang is string
         && data.lang.size() <= 5
-        && data.lang in ['th', 'en']
+        && data.lang in ['th', 'en', 'zh', 'ja', 'ko', 'id', 'vi', 'ms']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

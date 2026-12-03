@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { Language } from '../i18n/translations';
+import { getUiText, Language } from '../i18n/translations';
 import {
   signInSupabaseWithEmail,
   signInSupabaseWithGoogle,
@@ -20,7 +20,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   lang,
   onSuccess,
 }) => {
-  const isEn = lang === 'en';
+  const t = getUiText(lang);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,11 +53,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
           return;
         }
         if (res.needsConfirmation) {
-          setInfoMsg(
-            isEn
-              ? 'Check your email inbox to confirm your account, then sign in.'
-              : 'กรุณาตรวจสอบอีเมลของคุณเพื่อยืนยันบัญชี แล้วเข้าสู่ระบบอีกครั้ง'
-          );
+          setInfoMsg(t.confirmEmailInfo);
           setMode('signin');
           return;
         }
@@ -88,18 +84,12 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
       <div className="w-full max-w-md rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl border border-purple-200/70 dark:border-white/15 shadow-2xl p-6 text-zinc-900 dark:text-zinc-100">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">
-            {mode === 'signin'
-              ? isEn
-                ? 'Sign in to DICETUBE'
-                : 'เข้าสู่ระบบ DICETUBE'
-              : isEn
-                ? 'Create DICETUBE Account'
-                : 'สมัครสมาชิก DICETUBE'}
+            {mode === 'signin' ? t.authModalSignInTitle : t.authModalSignUpTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label={isEn ? 'Close' : 'ปิด'}
+            aria-label={t.close}
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -121,14 +111,14 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
           {mode === 'signup' && (
             <div>
               <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                {isEn ? 'Display Name' : 'ชื่อที่แสดง'}
+                {t.displayName}
               </label>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={80}
-                placeholder={isEn ? 'Your name' : 'ชื่อของคุณ'}
+                placeholder={t.yourNamePlaceholder}
                 className="w-full px-3.5 py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-sm focus:outline-none focus:border-purple-500"
               />
             </div>
@@ -136,7 +126,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-              {isEn ? 'Email' : 'อีเมล'}
+              {t.email}
             </label>
             <input
               type="email"
@@ -150,7 +140,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-              {isEn ? 'Password' : 'รหัสผ่าน'}
+              {t.password}
             </label>
             <input
               type="password"
@@ -168,23 +158,13 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
             disabled={busy}
             className="w-full py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
           >
-            {busy
-              ? isEn
-                ? 'Processing...'
-                : 'กำลังดำเนินการ...'
-              : mode === 'signin'
-                ? isEn
-                  ? 'Sign in'
-                  : 'เข้าสู่ระบบ'
-                : isEn
-                  ? 'Sign up'
-                  : 'สมัครสมาชิก'}
+            {busy ? t.processing : mode === 'signin' ? t.signIn : t.signUp}
           </button>
         </form>
 
         <div className="my-4 flex items-center gap-3 text-xs text-zinc-400">
           <div className="flex-1 h-px bg-purple-200/50 dark:bg-white/10" />
-          <span>{isEn ? 'or' : 'หรือ'}</span>
+          <span>{t.or}</span>
           <div className="flex-1 h-px bg-purple-200/50 dark:bg-white/10" />
         </div>
 
@@ -194,13 +174,13 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
           disabled={busy}
           className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-50 dark:bg-white/10 dark:hover:bg-white/15 border border-purple-200/70 dark:border-white/15 text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
         >
-          {isEn ? 'Continue with Google' : 'ดำเนินการต่อด้วย Google'}
+          {t.continueWithGoogle}
         </button>
 
         <p className="mt-4 text-center text-xs text-zinc-600 dark:text-zinc-400">
           {mode === 'signin' ? (
             <>
-              {isEn ? "Don't have an account?" : 'ยังไม่มีบัญชี?'}{' '}
+              {t.dontHaveAccount}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -210,12 +190,12 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                 }}
                 className="font-semibold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
               >
-                {isEn ? 'Sign up' : 'สมัครสมาชิก'}
+                {t.signUp}
               </button>
             </>
           ) : (
             <>
-              {isEn ? 'Already have an account?' : 'มีบัญชีอยู่แล้ว?'}{' '}
+              {t.alreadyHaveAccount}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -225,7 +205,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                 }}
                 className="font-semibold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
               >
-                {isEn ? 'Sign in' : 'เข้าสู่ระบบ'}
+                {t.signIn}
               </button>
             </>
           )}

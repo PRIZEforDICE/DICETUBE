@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Channel, NavSection } from '../types/video';
 import { ChannelAvatar } from './ChannelAvatar';
-import { Language } from '../i18n/translations';
+import { formatNumberForLang, getUiText, Language } from '../i18n/translations';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -44,7 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   lang,
   counts,
 }) => {
-  const isEn = lang === 'en';
+  const t = getUiText(lang);
 
   const primaryNav: {
     id: NavSection;
@@ -52,10 +52,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     icon: React.ReactNode;
     count?: number;
   }[] = [
-    { id: 'home', label: isEn ? 'All' : 'ทั้งหมด', icon: <Home className="w-5 h-5" />, count: counts.total },
-    { id: 'videos', label: isEn ? 'Videos' : 'วิดีโอ', icon: <Film className="w-5 h-5" />, count: counts.videos },
-    { id: 'shorts', label: 'Shorts', icon: <Zap className="w-5 h-5" />, count: counts.shorts },
-    { id: 'live', label: isEn ? 'Live' : 'ไลฟ์สด', icon: <Radio className="w-5 h-5" />, count: counts.live },
+    { id: 'home', label: t.navAll, icon: <Home className="w-5 h-5" />, count: counts.total },
+    { id: 'videos', label: t.navVideos, icon: <Film className="w-5 h-5" />, count: counts.videos },
+    { id: 'shorts', label: t.navShorts, icon: <Zap className="w-5 h-5" />, count: counts.shorts },
+    { id: 'live', label: t.navLive, icon: <Radio className="w-5 h-5" />, count: counts.live },
   ];
 
   const libraryNav: {
@@ -66,19 +66,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }[] = [
     {
       id: 'history',
-      label: isEn ? 'History' : 'ประวัติการเข้าชม',
+      label: t.navHistory,
       icon: <History className="w-5 h-5" />,
       count: counts.history,
     },
     {
       id: 'watch-later',
-      label: isEn ? 'Watch later' : 'ดูภายหลัง',
+      label: t.navWatchLater,
       icon: <Clock className="w-5 h-5" />,
       count: counts.watchLater,
     },
     {
       id: 'liked',
-      label: isEn ? 'Liked videos' : 'วิดีโอที่ชอบ',
+      label: t.navLiked,
       icon: <ThumbsUp className="w-5 h-5" />,
       count: counts.liked,
     },
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label={isEn ? 'Close menu' : 'ปิดเมนู'}
+            aria-label={t.closeMenu}
             className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -137,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
               {typeof item.count === 'number' && item.count > 0 && (
                 <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                  {item.count.toLocaleString()}
+                  {formatNumberForLang(item.count, lang)}
                 </span>
               )}
             </button>
@@ -149,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Library */}
       <div className="px-3 pb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-        {isEn ? 'Your Library' : 'คลังของคุณ'}
+        {t.yourLibrary}
       </div>
       <div className="space-y-0.5">
         {libraryNav.map((item) => {
@@ -186,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Official Channel */}
       <div className="px-3 pb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-        {isEn ? 'Official Channel' : 'ช่องทางการ'}
+        {t.officialChannel}
       </div>
       <div className="px-2 py-2 rounded-xl bg-white/55 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/50 dark:border-white/10">
         <div className="flex items-center gap-2.5 px-1">
@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             rel="noopener noreferrer"
             className="mt-3 w-full h-8 rounded-lg bg-[#FF0033] hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
-            <span>{isEn ? 'Subscribe on YouTube' : 'ติดตามบน YouTube'}</span>
+            <span>{t.subscribeOnYoutube}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
@@ -224,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <span className="flex items-center gap-3 min-w-0">
             <ExternalLink className="w-4 h-4 shrink-0" />
-            <span className="truncate">{isEn ? 'Back to Website' : 'กลับสู่เว็บไซต์หลัก'}</span>
+            <span className="truncate">{t.backToMainWebsite}</span>
           </span>
         </a>
         <button
@@ -240,15 +240,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <FileText className="w-4 h-4 shrink-0" />
-          <span className="truncate">{isEn ? 'Terms of Service' : 'ข้อกำหนดการใช้งาน (ToS)'}</span>
+          <span className="truncate">{t.termsOfServiceNav}</span>
         </button>
         <p className="px-3 pt-2 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500">
           Copyright © 2026 dicetube.prizefordice.com. All Rights Reserved.
         </p>
         <p className="px-3 pt-1 text-[10.5px] leading-relaxed text-zinc-400/90 dark:text-zinc-500/90">
-          {isEn
-            ? 'This website is under continuous development. If any error occurs, please contact the developer promptly.'
-            : 'ขณะนี้เว็บไซต์อยู่ในระหว่างการพัฒนาอย่างต่อเนื่อง หากเกิดข้อผิดพลาดกรุณาติดต่อผู้พัฒนาโดยด่วน'}
+          {t.devNotice}
         </p>
       </div>
     </div>
@@ -292,7 +290,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <FileText className="w-4 h-4" />
-              <span>{isEn ? 'Terms' : 'ข้อกำหนด'}</span>
+              <span>{t.termsShort}</span>
             </button>
           </div>
         ) : (

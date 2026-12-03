@@ -15,7 +15,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { CommentItem } from '../types/video';
-import { Language } from '../i18n/translations';
+import { formatRelativeSeconds, isSupportedLanguage, Language } from '../i18n/translations';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 const VALID_ID_RE = /^[a-zA-Z0-9_\-]+$/;
@@ -54,7 +54,7 @@ export async function ensureUserProfile(
     if (snap.exists()) {
       const data = snap.data();
       const theme = data.theme === 'dark' ? 'dark' : 'light';
-      const lang: Language = data.lang === 'en' ? 'en' : 'th';
+      const lang: Language = isSupportedLanguage(data.lang) ? data.lang : 'th';
       return { theme, lang };
     }
 
@@ -229,16 +229,10 @@ export async function clearUserWatchHistory(
 
 function formatRelativeTime(ts: unknown, lang: Language): string {
   if (!(ts instanceof Timestamp)) {
-    return lang === 'en' ? 'Just now' : 'เมื่อสักครู่';
+    return formatRelativeSeconds(0, lang);
   }
   const diffSec = Math.max(0, Math.floor((Date.now() - ts.toMillis()) / 1000));
-  if (diffSec < 60) return lang === 'en' ? 'Just now' : 'เมื่อสักครู่';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return lang === 'en' ? `${diffMin}m ago` : `${diffMin} นาทีที่แล้ว`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return lang === 'en' ? `${diffHr}h ago` : `${diffHr} ชั่วโมงที่แล้ว`;
-  const diffDay = Math.floor(diffHr / 24);
-  return lang === 'en' ? `${diffDay}d ago` : `${diffDay} วันที่แล้ว`;
+  return formatRelativeSeconds(diffSec, lang);
 }
 
 export function subscribeVideoComments(

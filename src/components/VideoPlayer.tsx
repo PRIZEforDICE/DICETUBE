@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { VideoItem } from '../types/video';
 import { formatTime } from '../data/mockCatalog';
+import { getUiText, Language } from '../i18n/translations';
 
 interface VideoPlayerProps {
   video: VideoItem;
@@ -23,6 +24,7 @@ interface VideoPlayerProps {
   onNextVideo?: () => void;
   theaterMode: boolean;
   onToggleTheaterMode: () => void;
+  lang?: Language;
 }
 
 const SPEED_OPTIONS = [0.5, 1, 1.25, 1.5, 2];
@@ -36,7 +38,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onNextVideo,
   theaterMode,
   onToggleTheaterMode,
+  lang = 'th',
 }) => {
+  const t = getUiText(lang);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -275,7 +279,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         <button
           type="button"
           onClick={() => setIsPlaying(true)}
-          aria-label="เล่นวิดีโอ"
+          aria-label={t.playVideo}
           className="absolute inset-0 flex items-center justify-center bg-black/25 cursor-pointer"
         >
           <span className="w-16 h-16 rounded-full bg-black/75 hover:bg-[#FF0033] text-white flex items-center justify-center transition-colors shadow-lg">
@@ -344,7 +348,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
-              aria-label={isPlaying ? 'หยุดชั่วคราว' : 'เล่น'}
+              aria-label={isPlaying ? t.pause : t.play}
               className="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer shrink-0"
             >
               {isPlaying ? (
@@ -358,8 +362,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={onNextVideo}
-                aria-label="วิดีโอถัดไป"
-                title="วิดีโอถัดไป"
+                aria-label={t.nextVideo}
+                title={t.nextVideo}
                 className="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <SkipForward className="w-4.5 h-4.5 fill-white" />
@@ -370,7 +374,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setMuted((m) => !m)}
-                aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+                aria-label={muted ? t.unmute : t.mute}
                 className="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer shrink-0"
               >
                 {muted || volume === 0 ? (
@@ -390,7 +394,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   setVolume(val);
                   if (val > 0 && muted) setMuted(false);
                 }}
-                aria-label="ระดับเสียง"
+                aria-label={t.volumeLabel}
                 className="hidden sm:block w-16 accent-white cursor-pointer"
               />
             </div>
@@ -410,8 +414,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               type="button"
               onClick={() => setShowCaptions((c) => !c)}
-              aria-label="คำบรรยาย"
-              title="คำบรรยาย (CC)"
+              aria-label={t.captionsLabel}
+              title={t.captionsLabel}
               className={`w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer ${
                 showCaptions ? 'text-[#FF0033]' : 'text-white'
               }`}
@@ -423,8 +427,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSpeedMenu((s) => !s)}
-                aria-label="ความเร็วในการเล่น"
-                title="ความเร็วในการเล่น"
+                aria-label={t.playbackSpeedLabel}
+                title={t.playbackSpeedLabel}
                 className="h-9 px-2 rounded-full hover:bg-white/15 flex items-center gap-1 text-xs font-mono tabular-nums cursor-pointer"
               >
                 <Settings className="w-4 h-4" />
@@ -432,7 +436,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               </button>
 
               {showSpeedMenu && (
-                <div className="absolute bottom-11 right-0 w-28 rounded-xl bg-zinc-900/95 border border-white/15 py-1.5 shadow-xl z-20">
+                <div className="absolute bottom-11 right-0 w-32 rounded-xl bg-zinc-900/95 border border-white/15 py-1.5 shadow-xl z-20">
                   {SPEED_OPTIONS.map((rate) => (
                     <button
                       key={rate}
@@ -445,7 +449,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         playbackRate === rate ? 'text-[#FF0033] font-semibold' : 'text-white'
                       }`}
                     >
-                      <span>{rate === 1 ? 'ปกติ (1x)' : `${rate}x`}</span>
+                      <span>{rate === 1 ? t.speedNormal : `${rate}x`}</span>
                     </button>
                   ))}
                 </div>
@@ -455,8 +459,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               type="button"
               onClick={onToggleTheaterMode}
-              aria-label="โหมดโรงภาพยนตร์"
-              title="โหมดโรงภาพยนตร์ (T)"
+              aria-label={t.theaterModeLabel}
+              title={t.theaterModeLabel}
               className="hidden sm:flex w-9 h-9 rounded-full hover:bg-white/15 items-center justify-center cursor-pointer"
             >
               <RectangleHorizontal className="w-5 h-5" />
@@ -465,8 +469,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               type="button"
               onClick={toggleFullscreen}
-              aria-label={isFullscreen ? 'ออกจากเต็มหน้าจอ' : 'เต็มหน้าจอ'}
-              title="เต็มหน้าจอ (F)"
+              aria-label={isFullscreen ? t.exitFullscreen : t.fullscreen}
+              title={isFullscreen ? t.exitFullscreen : t.fullscreen}
               className="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
             >
               {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}

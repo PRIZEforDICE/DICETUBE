@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Channel, VideoItem } from '../types/video';
 import { VideoThumbnail } from './VideoThumbnail';
 import { ChannelAvatar } from './ChannelAvatar';
-import { formatViews, Language, translatePublishedAgo } from '../i18n/translations';
+import { formatViews, getUiText, Language, translatePublishedAgo } from '../i18n/translations';
 
 interface VideoCardProps {
   video: VideoItem;
@@ -28,6 +28,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   aspectRatio = '16:9',
   lang = 'th',
 }) => {
+  const t = getUiText(lang);
   const viewsDisplay = formatViews(video.viewsCount, lang, video.viewsText);
   const publishedDisplay = translatePublishedAgo(video.publishedAgo, lang);
 
@@ -97,9 +98,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             onSelectChannel?.(channel.id);
           }}
           className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 cursor-pointer"
-          aria-label={
-            lang === 'en' ? `View channel ${channel.name}` : `ดูวิดีโอจากช่อง ${channel.name}`
-          }
+          aria-label={t.viewChannel(channel.name)}
         >
           <ChannelAvatar channel={channel} />
         </button>
