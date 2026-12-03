@@ -8,20 +8,15 @@ const distIndex = path.join(distDir, 'index.html');
 const distServer = path.join(distDir, 'server.mjs');
 const serverTs = path.join(__dirname, 'server.ts');
 
-async function ensureBuilt() {
+async function boot() {
   if (!fs.existsSync(distIndex)) {
     console.log('dist/index.html not found — building frontend with Vite...');
     const { build } = await import('vite');
     await build();
   }
 
-  const needsServerBuild =
-    !fs.existsSync(distServer) ||
-    (fs.existsSync(serverTs) &&
-      fs.statSync(serverTs).mtimeMs > fs.statSync(distServer).mtimeMs);
-
-  if (needsServerBuild) {
-    console.log('Compiling server.ts -> dist/server.mjs...');
+  if (!fs.existsSync(distServer)) {
+    console.log('dist/server.mjs not found — compiling server.ts...');
     const { build } = await import('esbuild');
     await build({
       entryPoints: [serverTs],
@@ -32,7 +27,11 @@ async function ensureBuilt() {
       outfile: distServer,
     });
   }
+
+  await import(pathToFileURL(distServer).href);
 }
 
-await ensureBuilt();
-await import(pathToFileURL(distServer).href);
+boot().catch((err) => {
+  console.error('Fatal startup error in server.js:', err);
+  process.exit(1);
+});

@@ -914,9 +914,11 @@ async function startServer() {
   const distDir = isInDist ? __dirname : path.resolve(__dirname, 'dist');
   const distIndexPath = path.join(distDir, 'index.html');
   const isRunningCompiledJs = __filename.endsWith('.js') || __filename.endsWith('.mjs');
+  const isRunningUnderTsx = process.execArgv.some((arg) => arg.includes('tsx'));
   const hasBuiltDist = fs.existsSync(distIndexPath);
   const isProduction =
-    process.env.NODE_ENV === 'production' || (isRunningCompiledJs && hasBuiltDist);
+    process.env.NODE_ENV === 'production' ||
+    ((isRunningCompiledJs || !isRunningUnderTsx) && hasBuiltDist);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, mode: isProduction ? 'production' : 'development' });
@@ -1062,6 +1064,7 @@ async function startServer() {
       }
     }
   }, 25000);
+  rssPollTimer.unref?.();
 
   const serveBuiltFrontend = () => {
     app.use(
@@ -1110,14 +1113,14 @@ async function startServer() {
     serveBuiltFrontend();
   }
 
-  const server =
-    typeof PORT === 'number'
-      ? app.listen(PORT, '0.0.0.0', () => {
-          console.log(`DICETUBE server running on http://0.0.0.0:${PORT}`);
-        })
-      : app.listen(PORT, () => {
-          console.log(`DICETUBE server listening on ${PORT}`);
-        });
+  const server = app.listen(PORT, () => {
+    console.log(`DICETUBE server listening on ${PORT} (${isProduction ? 'production' : 'development'})`);
+  });
+
+  server.on('error', (err) => {
+    console.error('HTTP server error:', err);
+    process.exit(1);
+  });
 
   const shutdown = () => {
     clearInterval(rssPollTimer);
@@ -1138,6 +1141,10 @@ async function startServer() {
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);
