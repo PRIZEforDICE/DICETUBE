@@ -35,6 +35,7 @@ import { ChannelAvatar } from './components/ChannelAvatar';
 import { TermsOfServiceView } from './components/TermsOfServiceView';
 import { FloatingDiceBackground } from './components/FloatingDiceBackground';
 import { SupabaseAuthModal } from './components/SupabaseAuthModal';
+import { IntroSplash } from './components/IntroSplash';
 import { rankVideosByQuery } from './utils/searchAlgorithm';
 import { Language, translateCategory } from './i18n/translations';
 import { auth, googleProvider } from './lib/firebase';
@@ -89,6 +90,7 @@ export default function App() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [newVideoNotice, setNewVideoNotice] = useState<VideoItem | null>(null);
 
+  const [showSplash, setShowSplash] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [watchingVideoId, setWatchingVideoId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<VideoCategory>('ทั้งหมด');
@@ -520,6 +522,10 @@ export default function App() {
     [persistLibraryPatch]
   );
 
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
   const handleGoHome = () => {
     setWatchingVideoId(null);
     setActiveSection('home');
@@ -869,6 +875,13 @@ export default function App() {
   return (
     <div className="min-h-screen relative text-zinc-900 dark:text-[#F1F1F1]">
       <FloatingDiceBackground />
+      {showSplash && (
+        <IntroSplash
+          lang={lang}
+          isArchiveLoading={isLoading}
+          onFinish={handleSplashFinish}
+        />
+      )}
       <div className="relative z-10">
       <TopBar
         searchQuery={searchQuery}
@@ -905,31 +918,6 @@ export default function App() {
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
       />
-
-      <SupabaseAuthModal
-        open={supabaseAuthOpen}
-        onClose={() => setSupabaseAuthOpen(false)}
-        lang={lang}
-        onSuccess={() => {
-          if (authUser) void refreshSupabaseUserData(authUser.uid);
-        }}
-      />
-
-      {/* Auth feedback toast */}
-      {authNotice && (
-        <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl text-zinc-900 dark:text-zinc-100 border border-purple-200/70 dark:border-purple-400/25 shadow-xl p-3.5 flex items-center gap-3">
-          <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
-          <p className="flex-1 text-xs sm:text-sm leading-snug">{authNotice}</p>
-          <button
-            type="button"
-            onClick={() => setAuthNotice(null)}
-            aria-label={isEn ? 'Dismiss notice' : 'ปิดการแจ้งเตือน'}
-            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Real-time new video toast banner */}
       {newVideoNotice && (
@@ -1448,6 +1436,30 @@ export default function App() {
           )}
         </main>
       </div>
+      <SupabaseAuthModal
+        open={supabaseAuthOpen}
+        onClose={() => setSupabaseAuthOpen(false)}
+        lang={lang}
+        onSuccess={() => {
+          if (authUser) void refreshSupabaseUserData(authUser.uid);
+        }}
+      />
+
+      {/* Auth feedback toast */}
+      {authNotice && (
+        <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl text-zinc-900 dark:text-zinc-100 border border-purple-200/70 dark:border-purple-400/25 shadow-xl p-3.5 flex items-center gap-3">
+          <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+          <p className="flex-1 text-xs sm:text-sm leading-snug">{authNotice}</p>
+          <button
+            type="button"
+            onClick={() => setAuthNotice(null)}
+            aria-label={isEn ? 'Dismiss notice' : 'ปิดการแจ้งเตือน'}
+            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
       </div>
     </div>
   );
