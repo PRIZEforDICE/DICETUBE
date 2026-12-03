@@ -5,10 +5,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const isInDist = path.basename(__dirname) === 'dist';
+const rootDir = isInDist ? path.resolve(__dirname, '..') : __dirname;
+
+dotenv.config({ path: path.join(rootDir, '.env') });
+dotenv.config();
 
 const rawPort = process.env.PORT?.trim();
 const PORT: number | string = rawPort
@@ -908,9 +911,9 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
-  const distDir = path.resolve(__dirname, 'dist');
+  const distDir = isInDist ? __dirname : path.resolve(__dirname, 'dist');
   const distIndexPath = path.join(distDir, 'index.html');
-  const isRunningCompiledJs = __filename.endsWith('.js');
+  const isRunningCompiledJs = __filename.endsWith('.js') || __filename.endsWith('.mjs');
   const hasBuiltDist = fs.existsSync(distIndexPath);
   const isProduction =
     process.env.NODE_ENV === 'production' || (isRunningCompiledJs && hasBuiltDist);
