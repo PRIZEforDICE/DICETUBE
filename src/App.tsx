@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
 import {
   Trash2,
   History as HistoryIcon,
@@ -191,6 +197,19 @@ export default function App() {
       }
 
       setDbBackend('firebase');
+      void getRedirectResult(auth).catch((error) => {
+        if (!active) return;
+        const code = (error as { code?: string })?.code;
+        console.error('Google redirect Sign-In failed:', code || error);
+        const currentText = getUiText(langRef.current);
+        if (code === 'auth/unauthorized-domain') {
+          setAuthNotice(currentText.authUnauthorizedDomain(window.location.hostname));
+        } else {
+          setAuthNotice(
+            code ? `${currentText.authSignInFailed} (${code})` : currentText.authSignInFailed
+          );
+        }
+      });
       unsubAuth = onAuthStateChanged(auth, (fbUser) => {
         if (unsubLibrary) {
           unsubLibrary();
@@ -265,12 +284,42 @@ export default function App() {
     } catch (error) {
       const code = (error as { code?: string })?.code;
       const currentText = getUiText(langRef.current);
+      const isStandaloneWindow = (() => {
+        try {
+          return window.self === window.top;
+        } catch {
+          return false;
+        }
+      })();
+
+      if (
+        isStandaloneWindow &&
+        (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectError) {
+          const rCode = (redirectError as { code?: string })?.code;
+          console.error('Google Sign-In redirect fallback failed:', rCode || redirectError);
+          setAuthNotice(
+            rCode ? `${currentText.authSignInFailed} (${rCode})` : currentText.authSignInFailed
+          );
+          return;
+        }
+      }
+
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthNotice(currentText.authPopupClosed);
       } else if (code === 'auth/popup-blocked') {
         setAuthNotice(currentText.authPopupBlocked);
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthNotice(currentText.authUnauthorizedDomain(window.location.hostname));
       } else {
-        setAuthNotice(currentText.authSignInFailed);
+        console.error('Google Sign-In failed:', code || error);
+        setAuthNotice(
+          code ? `${currentText.authSignInFailed} (${code})` : currentText.authSignInFailed
+        );
       }
     } finally {
       authBusyRef.current = false;

@@ -10,6 +10,7 @@ export interface AppUser {
 }
 
 let cachedClient: SupabaseClient | null = null;
+let cachedConfig: { url: string; anonKey: string } | null = null;
 let initPromise: Promise<SupabaseClient | null> | null = null;
 
 function mapSupabaseUser(user: SupabaseAuthUser | null): AppUser | null {
@@ -30,32 +31,68 @@ function mapSupabaseUser(user: SupabaseAuthUser | null): AppUser | null {
   };
 }
 
+async function isSupabaseSchemaReady(url: string, anonKey: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 2500);
+  try {
+    const resp = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/user_preferences?select=user_id&limit=1`, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+      },
+      signal: controller.signal,
+    });
+    if (resp.status === 404) {
+      return false;
+    }
+    return resp.ok || resp.status === 401 || resp.status === 403;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function getSupabaseClient(): Promise<SupabaseClient | null> {
   if (cachedClient) return cachedClient;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-    const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    let url = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+    let anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-    if (/^https:\/\/[a-zA-Z0-9.-]+/.test(envUrl) && envKey.length > 0) {
-      cachedClient = createClient(envUrl, envKey);
-      return cachedClient;
-    }
-
-    try {
-      const resp = await fetch('/api/supabase/config');
-      if (!resp.ok) return null;
-      const cfg = (await resp.json()) as { enabled?: boolean; url?: string; anonKey?: string };
-      if (cfg.enabled && cfg.url && cfg.anonKey) {
-        cachedClient = createClient(cfg.url, cfg.anonKey);
-        return cachedClient;
+    if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(url) || anonKey.length === 0) {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 2500);
+      try {
+        const resp = await fetch('/api/supabase/config', { signal: controller.signal });
+        if (resp.ok) {
+          const cfg = (await resp.json()) as { enabled?: boolean; url?: string; anonKey?: string };
+          if (cfg.enabled && cfg.url && cfg.anonKey) {
+            url = cfg.url.trim();
+            anonKey = cfg.anonKey.trim();
+          }
+        }
+      } catch {
+        // Ignore config fetch failure and fall back to Firebase
+      } finally {
+        window.clearTimeout(timer);
       }
-    } catch {
-      // Ignore config fetch failure and fall back to Firebase
     }
 
-    return null;
+    if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(url) || anonKey.length === 0) {
+      return null;
+    }
+
+    const ready = await isSupabaseSchemaReady(url, anonKey);
+    if (!ready) {
+      console.warn('Supabase schema (supabase_schema.sql) is not installed yet; falling back to Firebase.');
+      return null;
+    }
+
+    cachedConfig = { url: url.replace(/\/+$/, ''), anonKey };
+    cachedClient = createClient(cachedConfig.url, cachedConfig.anonKey);
+    return cachedClient;
   })();
 
   return initPromise;
@@ -93,7 +130,34 @@ export async function signUpSupabaseWithEmail(
 
 export async function signInSupabaseWithGoogle(): Promise<{ error: string | null }> {
   const sb = await getSupabaseClient();
-  if (!sb) return { error: 'Supabase is not configured.' };
+  if (!sb || !cachedConfig) return { error: 'Supabase is not configured.' };
+
+  try {
+    const settingsResp = await fetch(`${cachedConfig.url}/auth/v1/settings`, {
+      headers: { apikey: cachedConfig.anonKey },
+    });
+    if (settingsResp.ok) {
+      const settings = (await settingsResp.json()) as { external?: { google?: boolean } };
+      if (!settings?.external?.google) {
+        return {
+          error: 'Google Sign-In is not enabled in this Supabase project (Authentication → Providers → Google). Please sign in with Email instead.',
+        };
+      }
+    }
+  } catch {
+    // Proceed to OAuth attempt if settings check fails
+  }
+
+  try {
+    if (window.self !== window.top) {
+      return {
+        error: 'Google OAuth redirect cannot open inside an embedded preview frame. Please open the app in a new tab or sign in with Email.',
+      };
+    }
+  } catch {
+    // Cross-origin frame check
+  }
+
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin },

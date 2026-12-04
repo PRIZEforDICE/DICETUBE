@@ -153,11 +153,6 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
           {t.enteringApp}
         </p>
       </div>
-
-      {/* Subtle upcoming Hostinger notice at bottom */}
-      <p className="fixed bottom-6 left-4 right-4 text-center text-[11px] text-zinc-500/90 dark:text-zinc-400/80">
-        {t.hostingerNotice}
-      </p>
     </div>
   );
 };

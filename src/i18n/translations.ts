@@ -411,11 +411,11 @@ export interface UiStrings {
   // IntroSplash
   loadingAppAria: string;
   enteringApp: string;
-  hostingerNotice: string;
 
   // App & Catalog
   authPopupClosed: string;
   authPopupBlocked: string;
+  authUnauthorizedDomain: (domain: string) => string;
   authSignInFailed: string;
   syncChannelError: string;
   syncServerError: string;
@@ -585,10 +585,11 @@ const TH_STRINGS: UiStrings = {
 
   loadingAppAria: 'กำลังโหลด DICETUBE',
   enteringApp: 'กำลังเข้าสู่ DICETUBE...',
-  hostingerNotice: 'เร็วๆ นี้กำลังจะย้ายโฮสติ้งจาก Render ไปยัง Hostinger เพื่อความรวดเร็วยิ่งขึ้น',
 
   authPopupClosed: 'ปิดหน้าต่างเข้าสู่ระบบแล้ว สามารถกด "เข้าสู่ระบบ" ใหม่อีกครั้งได้ทุกเมื่อ',
   authPopupBlocked: 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัปสำหรับเว็บไซต์นี้แล้วลองใหม่อีกครั้ง',
+  authUnauthorizedDomain: (domain) =>
+    `โดเมน "${domain}" ยังไม่ได้รับอนุญาตใน Firebase Authentication (ต้องเพิ่มโดเมนนี้ใน Authorized domains ก่อน)`,
   authSignInFailed: 'ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
   syncChannelError: 'ไม่สามารถซิงค์ข้อมูลช่อง @dice.sonray ได้',
   syncServerError: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์เพื่อดึงข้อมูลจาก YouTube ได้',
@@ -816,10 +817,11 @@ const EN_STRINGS: UiStrings = {
 
   loadingAppAria: 'Loading DICETUBE',
   enteringApp: 'Entering DICETUBE...',
-  hostingerNotice: 'Soon migrating from Render to Hostinger for faster performance',
 
   authPopupClosed: 'Sign-in window was closed. Click "Sign in" whenever you are ready.',
   authPopupBlocked: 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.',
+  authUnauthorizedDomain: (domain) =>
+    `Domain "${domain}" is not authorized in Firebase Authentication. Add it to Authorized domains in Firebase Console.`,
   authSignInFailed: 'Could not complete Google Sign-In. Please try again.',
   syncChannelError: 'Unable to sync @dice.sonray channel data.',
   syncServerError: 'Unable to connect to the server to fetch YouTube data.',
@@ -1048,10 +1050,11 @@ const ZH_STRINGS: UiStrings = {
 
   loadingAppAria: '正在加载 DICETUBE',
   enteringApp: '正在进入 DICETUBE...',
-  hostingerNotice: '即将从 Render 迁移至 Hostinger，带来更快的访问体验',
 
   authPopupClosed: '登录窗口已关闭，您可以随时再次点击“登录”。',
   authPopupBlocked: '浏览器拦截了登录弹窗，请允许此网站的弹窗后重试。',
+  authUnauthorizedDomain: (domain) =>
+    `域名 "${domain}" 尚未在 Firebase Authentication 中获授权，请将其添加到 Authorized domains。`,
   authSignInFailed: '无法完成 Google 登录，请稍后重试。',
   syncChannelError: '无法同步 @dice.sonray 频道数据。',
   syncServerError: '无法连接服务器获取 YouTube 数据。',
@@ -1279,10 +1282,11 @@ const JA_STRINGS: UiStrings = {
 
   loadingAppAria: 'DICETUBE を読み込み中',
   enteringApp: 'DICETUBE へようこそ...',
-  hostingerNotice: 'より高速な環境のため、まもなく Render から Hostinger へ移行予定です',
 
   authPopupClosed: 'ログインウィンドウが閉じられました。いつでも再度「ログイン」を押してください。',
   authPopupBlocked: 'ブラウザによってポップアップがブロックされました。許可してもう一度お試しください。',
+  authUnauthorizedDomain: (domain) =>
+    `ドメイン「${domain}」は Firebase Authentication で許可されていません。Authorized domains に追加してください。`,
   authSignInFailed: 'Google ログインを完了できませんでした。もう一度お試しください。',
   syncChannelError: '@dice.sonray チャンネルの同期に失敗しました。',
   syncServerError: 'サーバーに接続して YouTube データを取得できませんでした。',
@@ -1510,10 +1514,11 @@ const KO_STRINGS: UiStrings = {
 
   loadingAppAria: 'DICETUBE 불러오는 중',
   enteringApp: 'DICETUBE에 입장하는 중...',
-  hostingerNotice: '더 빠른 속도를 위해 곧 Render에서 Hostinger로 호스팅을 이전합니다',
 
   authPopupClosed: '로그인 창이 닫혔습니다. 준비되면 언제든 "로그인"을 다시 눌러주세요.',
   authPopupBlocked: '브라우저에서 로그인 팝업이 차단되었습니다. 팝업을 허용하고 다시 시도해 주세요.',
+  authUnauthorizedDomain: (domain) =>
+    `도메인 "${domain}"이 Firebase Authentication의 승인된 도메인(Authorized domains)에 등록되어 있지 않습니다.`,
   authSignInFailed: 'Google 로그인을 완료할 수 없습니다. 다시 시도해 주세요.',
   syncChannelError: '@dice.sonray 채널 데이터를 동기화할 수 없습니다.',
   syncServerError: 'YouTube 데이터를 가져오기 위해 서버에 연결할 수 없습니다.',
@@ -1741,10 +1746,11 @@ const ID_STRINGS: UiStrings = {
 
   loadingAppAria: 'Memuat DICETUBE',
   enteringApp: 'Memasuki DICETUBE...',
-  hostingerNotice: 'Segera bermigrasi dari Render ke Hostinger untuk performa yang lebih cepat',
 
   authPopupClosed: 'Jendela masuk ditutup. Klik "Masuk" kapan saja Anda siap.',
   authPopupBlocked: 'Popup masuk diblokir oleh browser Anda. Izinkan popup untuk situs ini lalu coba lagi.',
+  authUnauthorizedDomain: (domain) =>
+    `Domain "${domain}" belum diizinkan di Firebase Authentication. Tambahkan ke Authorized domains.`,
   authSignInFailed: 'Tidak dapat menyelesaikan Masuk dengan Google. Silakan coba lagi.',
   syncChannelError: 'Gagal menyinkronkan data channel @dice.sonray.',
   syncServerError: 'Tidak dapat terhubung ke server untuk mengambil data YouTube.',
@@ -1973,10 +1979,11 @@ const VI_STRINGS: UiStrings = {
 
   loadingAppAria: 'Đang tải DICETUBE',
   enteringApp: 'Đang vào DICETUBE...',
-  hostingerNotice: 'Sắp chuyển máy chủ từ Render sang Hostinger để đạt tốc độ nhanh hơn',
 
   authPopupClosed: 'Cửa sổ đăng nhập đã đóng. Bạn có thể nhấn "Đăng nhập" lại bất cứ lúc nào.',
   authPopupBlocked: 'Trình duyệt đã chặn cửa sổ bật lên. Vui lòng cho phép popup cho trang web này và thử lại.',
+  authUnauthorizedDomain: (domain) =>
+    `Tên miền "${domain}" chưa được cấp phép trong Firebase Authentication (Authorized domains).`,
   authSignInFailed: 'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
   syncChannelError: 'Không thể đồng bộ dữ liệu kênh @dice.sonray.',
   syncServerError: 'Không thể kết nối tới máy chủ để lấy dữ liệu YouTube.',
@@ -2204,10 +2211,11 @@ const MS_STRINGS: UiStrings = {
 
   loadingAppAria: 'Memuatkan DICETUBE',
   enteringApp: 'Memasuki DICETUBE...',
-  hostingerNotice: 'Akan berpindah daripada Render ke Hostinger tidak lama lagi untuk prestasi lebih pantas',
 
   authPopupClosed: 'Tetingkap log masuk ditutup. Klik "Log masuk" bila-bila masa anda bersedia.',
   authPopupBlocked: 'Tetingkap timbul disekat oleh pelayar anda. Sila benarkan popup untuk laman ini dan cuba lagi.',
+  authUnauthorizedDomain: (domain) =>
+    `Domain "${domain}" belum dibenarkan dalam Firebase Authentication (Authorized domains).`,
   authSignInFailed: 'Tidak dapat melengkapkan Log Masuk Google. Sila cuba lagi.',
   syncChannelError: 'Tidak dapat menyegerakkan data saluran @dice.sonray.',
   syncServerError: 'Tidak dapat menyambung ke pelayan untuk mendapatkan data YouTube.',
