@@ -6,25 +6,51 @@
     font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
   }
 
+  html,
+  body {
+    overscroll-behavior-x: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     margin: 0;
+    min-height: 100dvh;
     overflow-x: hidden;
+    background-color: #f4efff;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-color: #f4efff;
     background-image:
       radial-gradient(circle at 12% 10%, rgba(216, 198, 255, 0.55) 0%, transparent 45%),
       radial-gradient(circle at 88% 18%, rgba(229, 214, 255, 0.52) 0%, transparent 42%),
       radial-gradient(circle at 50% 85%, rgba(221, 204, 255, 0.45) 0%, transparent 50%),
       linear-gradient(155deg, #faf8ff 0%, #f1eaff 48%, #ebe2ff 100%);
-    background-attachment: fixed;
   }
 
   html.dark body {
+    background-color: #0e0b16;
+  }
+
+  html.dark body::before {
     background-color: #0e0b16;
     background-image:
       radial-gradient(circle at 15% 12%, rgba(88, 56, 145, 0.22) 0%, transparent 44%),
       radial-gradient(circle at 85% 20%, rgba(72, 45, 122, 0.18) 0%, transparent 42%),
       linear-gradient(155deg, #0d0b14 0%, #130f1e 55%, #0b0912 100%);
-    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   .font-mono {

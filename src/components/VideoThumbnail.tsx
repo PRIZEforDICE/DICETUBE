@@ -253,7 +253,7 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
       {/* Subtle bottom contrast scrim for timestamp legibility */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
 
-      {/* Watch Later hover action */}
+      {/* Watch Later hover / touch action */}
       {onToggleWatchLater && !compact && (
         <button
           type="button"
@@ -263,17 +263,17 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
           }}
           title={isSavedWatchLater ? t.removeFromWatchLater : t.saveToWatchLater}
           aria-label={isSavedWatchLater ? t.removeFromWatchLater : t.saveToWatchLater}
-          className="absolute top-2 right-2 z-10 opacity-0 group-hover/thumb:opacity-100 focus:opacity-100 transition-opacity duration-150 flex items-center gap-1.5 rounded-md bg-black/80 hover:bg-black text-white px-2 py-1 text-xs font-medium cursor-pointer"
+          className="absolute top-2 right-2 z-10 opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/thumb:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 flex items-center gap-1.5 rounded-md bg-black/80 hover:bg-black text-white px-2 py-1.5 sm:py-1 text-xs font-medium cursor-pointer"
         >
           {isSavedWatchLater ? (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{t.saved}</span>
+              <span className="hidden sm:inline">{t.saved}</span>
             </>
           ) : (
             <>
               <Clock className="w-3.5 h-3.5" />
-              <span>{t.watchLaterShort}</span>
+              <span className="hidden sm:inline">{t.watchLaterShort}</span>
             </>
           )}
         </button>

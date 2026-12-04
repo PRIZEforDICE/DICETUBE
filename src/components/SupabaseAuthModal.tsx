@@ -77,11 +77,11 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl border border-purple-200/70 dark:border-white/15 shadow-2xl p-6 text-zinc-900 dark:text-zinc-100">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1a1528]/95 backdrop-blur-xl border border-purple-200/70 dark:border-white/15 shadow-2xl p-5 sm:p-6 text-zinc-900 dark:text-zinc-100">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">
             {mode === 'signin' ? t.authModalSignInTitle : t.authModalSignUpTitle}
@@ -90,7 +90,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -119,7 +119,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={80}
                 placeholder={t.yourNamePlaceholder}
-                className="w-full px-3.5 py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-sm focus:outline-none focus:border-purple-500"
+                className="w-full px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-base sm:text-sm focus:outline-none focus:border-purple-500"
               />
             </div>
           )}
@@ -134,7 +134,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full px-3.5 py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-sm focus:outline-none focus:border-purple-500"
+              className="w-full px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-base sm:text-sm focus:outline-none focus:border-purple-500"
             />
           </div>
 
@@ -149,14 +149,14 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3.5 py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-sm focus:outline-none focus:border-purple-500"
+              className="w-full px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-purple-200/70 dark:border-white/15 text-base sm:text-sm focus:outline-none focus:border-purple-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[44px] py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
           >
             {busy ? t.processing : mode === 'signin' ? t.signIn : t.signUp}
           </button>
@@ -172,7 +172,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
           type="button"
           onClick={handleGoogle}
           disabled={busy}
-          className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-50 dark:bg-white/10 dark:hover:bg-white/15 border border-purple-200/70 dark:border-white/15 text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[44px] py-2.5 rounded-full bg-white hover:bg-zinc-50 dark:bg-white/10 dark:hover:bg-white/15 border border-purple-200/70 dark:border-white/15 text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
         >
           {t.continueWithGoogle}
         </button>

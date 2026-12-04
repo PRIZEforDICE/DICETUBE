@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Home,
   Film,
@@ -46,6 +46,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const t = getUiText(lang);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   const primaryNav: {
     id: NavSection;
     label: string;
@@ -85,7 +99,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const renderExpandedContent = (isMobile = false) => (
-    <div className="flex flex-col h-full py-3 px-2.5 overflow-y-auto">
+    <div
+      className={`flex flex-col h-full py-3 px-2.5 overflow-y-auto ${
+        isMobile ? 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''
+      }`}
+    >
       {isMobile && (
         <div className="flex items-center justify-between px-2 pb-3 mb-2 border-b border-zinc-200 dark:border-zinc-800">
           <div className="w-[122px] h-8 overflow-hidden flex items-center justify-center">
@@ -106,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label={t.closeMenu}
-            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+            className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -125,7 +143,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection(item.id);
                 if (isMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
                   : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 font-normal'
@@ -162,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection(item.id);
                 if (isMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
                   : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 font-normal'
@@ -206,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             href={`https://www.youtube.com/channel/${channel.youtubeChannelId}?sub_confirmation=1`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 w-full h-8 rounded-lg bg-[#FF0033] hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="mt-3 w-full h-9 rounded-lg bg-[#FF0033] hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
             <span>{t.subscribeOnYoutube}</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -220,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           href="https://prizefordice.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-white transition-colors"
+          className="w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-white transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
             <ExternalLink className="w-4 h-4 shrink-0" />
@@ -233,7 +251,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onSelectSection('terms');
             if (isMobile) onCloseMobile();
           }}
-          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
+          className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
             activeSection === 'terms'
               ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-200'
@@ -252,11 +270,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </div>
   );
 
+  const mobileBottomNavItems = [
+    ...primaryNav,
+    { id: 'history' as NavSection, label: t.navHistory, icon: <History className="w-5 h-5" /> },
+  ];
+
   return (
     <>
       {/* Desktop rail */}
       <aside
-        className={`hidden md:block shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-white/50 dark:bg-[#141020]/55 backdrop-blur-xl border-r border-purple-200/40 dark:border-white/10 transition-[width] duration-150 ${
+        className={`hidden md:block shrink-0 sticky top-14 h-[calc(100dvh-3.5rem)] bg-white/50 dark:bg-[#141020]/55 backdrop-blur-xl border-r border-purple-200/40 dark:border-white/10 transition-[width] duration-150 ${
           collapsed ? 'w-[72px]' : 'w-[240px]'
         }`}
       >
@@ -306,11 +329,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative w-[260px] max-w-[82vw] h-full bg-white/80 dark:bg-[#141020]/85 backdrop-blur-xl shadow-2xl z-10">
+          <aside className="relative w-[272px] max-w-[84vw] h-dvh bg-white/90 dark:bg-[#141020]/95 backdrop-blur-xl shadow-2xl z-10">
             {renderExpandedContent(true)}
           </aside>
         </div>
       )}
+
+      {/* Mobile thumb-zone bottom navigation bar (< md, hidden on ultra-short landscape phones) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden [@media(max-height:480px)]:hidden fixed bottom-0 inset-x-0 z-40 bg-white/85 dark:bg-[#141020]/90 backdrop-blur-xl border-t border-purple-200/50 dark:border-white/10 pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-12 px-1">
+          {mobileBottomNavItems.map((item) => {
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectSection(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 text-[10px] leading-none transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[#FF0033] dark:text-[#FF4E45] font-semibold'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                {item.icon}
+                <span className="truncate max-w-full">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 };

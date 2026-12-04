@@ -183,10 +183,20 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
   const toggleFullscreen = () => {
-    if (!containerRef.current) return;
+    const webkitEl = videoRef.current as
+      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | null;
     if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen?.().catch(() => {});
+      if (containerRef.current?.requestFullscreen) {
+        containerRef.current.requestFullscreen().catch(() => {
+          webkitEl?.webkitEnterFullscreen?.();
+        });
+      } else {
+        webkitEl?.webkitEnterFullscreen?.();
+      }
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
@@ -223,7 +233,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       <div
         className={`relative w-full bg-black overflow-hidden ${
           theaterMode
-            ? 'aspect-[21/9] max-h-[76vh] rounded-none'
+            ? 'aspect-video md:aspect-[21/9] md:max-h-[76vh] rounded-none'
             : 'aspect-video rounded-xl'
         }`}
       >
@@ -244,10 +254,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     <div
       ref={containerRef}
       onMouseMove={() => setControlsVisible(true)}
+      onTouchStart={() => setControlsVisible(true)}
       onMouseLeave={() => isPlaying && setControlsVisible(false)}
       className={`relative w-full bg-black overflow-hidden select-none group ${
         theaterMode
-          ? 'aspect-[21/9] max-h-[76vh] rounded-none'
+          ? 'aspect-video md:aspect-[21/9] md:max-h-[76vh] rounded-none'
           : 'aspect-video rounded-xl'
       }`}
     >
@@ -303,18 +314,25 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        {/* Scrubbable Progress Bar */}
+        {/* Scrubbable Progress Bar (mouse + touch pointer) */}
         <div
           ref={progressBarRef}
-          onClick={(e) => handleScrub(e.clientX)}
-          onMouseMove={(e) => {
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            setIsScrubbing(true);
+            handleScrub(e.clientX);
+          }}
+          onPointerMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
             setHoverPercent(ratio * 100);
             setHoverTime(ratio * video.durationSeconds);
+            if (isScrubbing) handleScrub(e.clientX);
           }}
+          onPointerUp={() => setIsScrubbing(false)}
+          onPointerCancel={() => setIsScrubbing(false)}
           onMouseLeave={() => setHoverTime(null)}
-          className="relative h-4 flex items-center cursor-pointer group/bar"
+          className="relative h-7 sm:h-5 flex items-center cursor-pointer group/bar touch-none"
         >
           {hoverTime !== null && (
             <div

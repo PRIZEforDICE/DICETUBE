@@ -36,9 +36,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     return (
       <article
         onClick={() => onSelect(video)}
-        className="group flex gap-2.5 cursor-pointer rounded-xl p-1 -m-1 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40 transition-colors"
+        className="group flex gap-2.5 cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40 transition-colors"
       >
-        <div className="w-[168px] shrink-0">
+        <div className="w-[136px] sm:w-[168px] shrink-0">
           <VideoThumbnail
             title={video.title}
             thumbnailUrl={video.thumbnailUrl}
@@ -51,10 +51,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           />
         </div>
         <div className="flex-1 min-w-0 py-0.5">
-          <h3 className="text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-100 line-clamp-2 group-hover:text-zinc-700 dark:group-hover:text-white">
+          <h3 className="text-[13px] sm:text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-100 line-clamp-2 group-hover:text-zinc-700 dark:group-hover:text-white">
             {video.title}
           </h3>
-          <div className="mt-1.5 flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <div className="mt-1 sm:mt-1.5 flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
             <span className="truncate">{channel.name}</span>
             {channel.verified && (
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
@@ -77,7 +77,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   return (
     <article
       onClick={() => onSelect(video)}
-      className="group flex flex-col cursor-pointer rounded-2xl p-2 -m-2 bg-white/45 hover:bg-white/75 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] backdrop-blur-sm border border-white/60 dark:border-white/[0.07] transition-all"
+      className="group flex flex-col cursor-pointer rounded-2xl p-1.5 sm:p-2 -m-1.5 sm:-m-2 bg-white/45 hover:bg-white/75 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] backdrop-blur-sm border border-white/60 dark:border-white/[0.07] transition-all"
     >
       <VideoThumbnail
         title={video.title}

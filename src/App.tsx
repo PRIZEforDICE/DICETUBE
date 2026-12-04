@@ -906,7 +906,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen relative text-zinc-900 dark:text-[#F1F1F1]">
+    <div className="min-h-dvh relative text-zinc-900 dark:text-[#F1F1F1]">
       <FloatingDiceBackground />
       {showSplash && (
         <IntroSplash
@@ -954,7 +954,7 @@ export default function App() {
 
       {/* Real-time new video toast banner */}
       {newVideoNotice && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl bg-zinc-900 dark:bg-zinc-800 text-white border border-white/15 shadow-2xl p-3.5 flex items-center gap-3">
+        <div className="fixed bottom-16 md:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 sm:max-w-sm rounded-2xl bg-zinc-900 dark:bg-zinc-800 text-white border border-white/15 shadow-2xl p-3.5 flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold text-[#FF4E45]">
               {t.newUploadFrom(DICE_YOUTUBE_HANDLE)}
@@ -972,7 +972,7 @@ export default function App() {
             type="button"
             onClick={() => setNewVideoNotice(null)}
             aria-label={t.dismissNotification}
-            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1026,20 +1026,20 @@ export default function App() {
           ) : activeSection === 'terms' ? (
             <TermsOfServiceView onBackHome={handleGoHome} lang={lang} />
           ) : (
-            <div className="px-4 sm:px-6 pb-14">
+            <div className="px-3 sm:px-6 pb-24 md:pb-14">
               {/* Official Channel Header on Home */}
               {activeSection === 'home' && !searchQuery.trim() && (
-                <div className="mt-4 px-4 sm:px-5 py-4 mb-2 rounded-2xl bg-white/55 dark:bg-white/[0.04] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
+                <div className="mt-3 sm:mt-4 p-3.5 sm:px-5 sm:py-4 mb-2 rounded-2xl bg-white/55 dark:bg-white/[0.04] backdrop-blur-md border border-purple-200/50 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                     <ChannelAvatar channel={channel} size="lg" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white truncate">
+                        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-white truncate">
                           {channel.name}
                         </h1>
                         <CheckCircle2 className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
                       </div>
-                      <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 tabular-nums">
+                      <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 tabular-nums leading-snug">
                         {channel.handle} & @tadalabels (DICE)
                         {videos.length > 0 && (
                           <>
@@ -1060,7 +1060,7 @@ export default function App() {
                     href={`https://www.youtube.com/channel/${DICE_YOUTUBE_CHANNEL_ID}?sub_confirmation=1`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-9 px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    className="h-10 sm:h-9 w-full sm:w-auto px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>{t.subscribeOnYoutube}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1068,12 +1068,12 @@ export default function App() {
                 </div>
               )}
 
-              {/* Sticky Category & Sort Bar */}
+              {/* Category & Sort Bar (sticky on tablet/desktop, natural flow on mobile) */}
               {(activeSection === 'home' ||
                 activeSection === 'videos' ||
                 activeSection === 'shorts' ||
                 activeSection === 'live') && (
-                <div className="sticky top-14 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/55 dark:bg-[#141020]/65 backdrop-blur-xl border-b border-purple-200/35 dark:border-white/[0.06] flex items-center justify-between gap-2.5 flex-nowrap">
+                <div className="md:sticky md:top-14 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 py-2.5 sm:py-3 bg-white/55 dark:bg-[#141020]/65 backdrop-blur-xl border-b border-purple-200/35 dark:border-white/[0.06] flex items-center justify-between gap-2 sm:gap-2.5 flex-nowrap">
                   {activeSection === 'home' ? (
                     <div className="relative flex-1 min-w-0 flex items-center">
                       {canScrollLeft && (
@@ -1242,7 +1242,7 @@ export default function App() {
                     <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
                       {t.syncingArchiveMessage}
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-x-4 sm:gap-y-8">
                       {Array.from({ length: 12 }).map((_, idx) => (
                         <div key={idx} className="animate-pulse">
                           <div className="aspect-video rounded-xl bg-zinc-200 dark:bg-zinc-800" />
@@ -1279,7 +1279,7 @@ export default function App() {
                     {displayedVideos.length > 0 && (
                       <>
                         {activeSection === 'home' && searchQuery.trim() && separatedShorts.length > 0 && (
-                          <div className="flex items-center justify-between gap-3 mb-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <div className="flex items-center gap-2">
                               <Film className="w-5 h-5 text-[#FF0033]" />
                               <h2 className="text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
@@ -1303,8 +1303,8 @@ export default function App() {
                         <div
                           className={
                             activeSection === 'shorts'
-                              ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6'
-                              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8'
+                              ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 sm:gap-y-6'
+                              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 sm:gap-x-4 sm:gap-y-8'
                           }
                         >
                           {displayedVideos.map((video) => (
@@ -1352,7 +1352,7 @@ export default function App() {
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 sm:gap-y-6">
                             {separatedShorts.slice(0, 12).map((shortItem) => (
                               <VideoCard
                                 key={shortItem.id}
@@ -1444,14 +1444,14 @@ export default function App() {
 
       {/* Auth feedback toast */}
       {authNotice && (
-        <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-2xl bg-white/90 dark:bg-[#1a1528]/95 backdrop-blur-xl text-zinc-900 dark:text-zinc-100 border border-purple-200/70 dark:border-purple-400/25 shadow-xl p-3.5 flex items-center gap-3">
+        <div className="fixed bottom-16 md:bottom-4 inset-x-3 sm:inset-x-auto sm:left-4 z-50 sm:max-w-sm rounded-2xl bg-white/95 dark:bg-[#1a1528]/95 backdrop-blur-xl text-zinc-900 dark:text-zinc-100 border border-purple-200/70 dark:border-purple-400/25 shadow-xl p-3.5 flex items-center gap-3">
           <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
           <p className="flex-1 text-xs sm:text-sm leading-snug">{authNotice}</p>
           <button
             type="button"
             onClick={() => setAuthNotice(null)}
             aria-label={t.dismissNotice}
-            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-200/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

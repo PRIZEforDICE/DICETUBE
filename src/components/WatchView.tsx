@@ -273,8 +273,8 @@ export const WatchView: React.FC<WatchViewProps> = ({
       </h1>
 
       {/* Channel + Actions Bar */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-wrap">
           <button
             type="button"
             onClick={() => onSelectChannel(channel.id)}
@@ -283,7 +283,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             <ChannelAvatar channel={channel} size="lg" />
           </button>
 
-          <div className="min-w-0 mr-2">
+          <div className="min-w-0 mr-1 sm:mr-2">
             <button
               type="button"
               onClick={() => onSelectChannel(channel.id)}
@@ -309,7 +309,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
                 href={`https://www.youtube.com/channel/${channel.youtubeChannelId}?sub_confirmation=1`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-9 px-4 rounded-full text-sm font-semibold bg-[#FF0033] hover:bg-red-700 text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-10 sm:h-9 px-4 rounded-full text-sm font-semibold bg-[#FF0033] hover:bg-red-700 text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <span>{t.subscribeOnYoutube}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -318,7 +318,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleSubscribe(channel.id)}
-                className={`h-9 px-4 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h-10 sm:h-9 px-4 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   isSubscribed
                     ? 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white'
                     : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900'
@@ -333,7 +333,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
                 onClick={() => setBellEnabled((b) => !b)}
                 aria-label={t.channelNotifications}
                 title={bellEnabled ? t.notificationsOn : t.notificationsMuted}
-                className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer"
               >
                 <Bell className={`w-4 h-4 ${bellEnabled ? 'fill-current' : 'opacity-50'}`} />
               </button>
@@ -348,14 +348,14 @@ export const WatchView: React.FC<WatchViewProps> = ({
               href={`https://www.youtube.com/watch?v=${video.youtubeVideoId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-10 sm:h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <span>{t.likeCommentOnYoutube}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
 
-          <div className="flex items-center h-9 rounded-full bg-white/65 dark:bg-white/10 backdrop-blur-md border border-purple-200/50 dark:border-white/10 overflow-hidden">
+          <div className="flex items-center h-10 sm:h-9 rounded-full bg-white/65 dark:bg-white/10 backdrop-blur-md border border-purple-200/50 dark:border-white/10 overflow-hidden">
             <button
               type="button"
               onClick={() => onToggleLike(video.id)}
@@ -389,7 +389,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               setCopiedShare(true);
               setTimeout(() => setCopiedShare(false), 1800);
             }}
-            className="h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="h-10 sm:h-9 px-3.5 rounded-full bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 backdrop-blur-md border border-purple-200/50 dark:border-white/10 text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedShare ? (
               <>
@@ -407,7 +407,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
           <button
             type="button"
             onClick={() => onToggleWatchLater(video.id)}
-            className={`h-9 px-3.5 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap backdrop-blur-md border ${
+            className={`h-10 sm:h-9 px-3.5 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap backdrop-blur-md border ${
               isSavedWatchLater
                 ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-white dark:border-white dark:text-zinc-900'
                 : 'bg-white/65 hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/15 border-purple-200/50 dark:border-white/10'
@@ -543,7 +543,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               onChange={(e) => setCommentText(e.target.value)}
               maxLength={1000}
               placeholder={authUser ? t.addCommentPlaceholder : t.signInToCommentPlaceholder}
-              className="w-full pb-1.5 bg-transparent border-b border-zinc-300 dark:border-zinc-700 focus:border-zinc-900 dark:focus:border-white text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
+              className="w-full pb-1.5 bg-transparent border-b border-zinc-300 dark:border-zinc-700 focus:border-zinc-900 dark:focus:border-white text-base sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
             />
             {commentText.trim().length > 0 && (
               <div className="mt-2.5 flex justify-end gap-2">
@@ -590,7 +590,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   );
 
   const upNextSidebar = (
-    <aside className="w-full lg:w-[390px] xl:w-[410px] shrink-0">
+    <aside className="w-full lg:w-[360px] xl:w-[410px] shrink-0">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
           {t.upNext}
@@ -652,7 +652,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
     return (
       <div className="w-full">
         <div className="w-full bg-black">{playerElement}</div>
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-20 md:pb-10 flex flex-col lg:flex-row gap-6">
           <div className="flex-1 min-w-0">{metadataAndComments}</div>
           {upNextSidebar}
         </div>
@@ -661,7 +661,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 sm:py-5 pb-20 md:pb-10 flex flex-col lg:flex-row gap-6">
       <div className="flex-1 min-w-0">
         {playerElement}
         {metadataAndComments}
