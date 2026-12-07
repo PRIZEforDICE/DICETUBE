@@ -181,7 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-white/70 dark:bg-[#141020]/75 backdrop-blur-xl border-b border-purple-200/50 dark:border-white/10 px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-5">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] min-h-[calc(3.5rem+env(safe-area-inset-top))] bg-white/70 dark:bg-[#141020]/75 backdrop-blur-xl border-b border-purple-200/50 dark:border-white/10 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-4 flex items-center justify-between gap-2 sm:gap-5">
       {/* Expanded Mobile Search Mode (< sm) */}
       {mobileSearchOpen ? (
         <div ref={mobileSearchRef} className="flex sm:hidden items-center gap-1.5 w-full relative">

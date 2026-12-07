@@ -539,6 +539,22 @@ export interface UiStrings {
 
   // Quick search presets by query key
   presetLabels: Record<string, string>;
+
+  // PWA Install & Offline
+  installAppBtn: string;
+  installModalTitle: string;
+  installModalSubtitle: string;
+  installIosStep1: string;
+  installIosStep2: string;
+  installIosStep3: string;
+  installInAppBrowserHint: string;
+  installAndroidFallback: string;
+  installDesktopFallback: string;
+  installGotIt: string;
+  offlineBanner: string;
+  offlineTitle: string;
+  offlineSubtitle: string;
+  offlineRetry: string;
 }
 
 const TH_STRINGS: UiStrings = {
@@ -582,6 +598,20 @@ const TH_STRINGS: UiStrings = {
   termsOfServiceNav: 'ข้อกำหนดการใช้งาน (ToS)',
   termsShort: 'ข้อกำหนด',
   devNotice: 'ขณะนี้เว็บไซต์อยู่ในระหว่างการพัฒนาอย่างต่อเนื่อง หากเกิดข้อผิดพลาดกรุณาติดต่อผู้พัฒนาโดยด่วน',
+  installAppBtn: 'ติดตั้งแอป DICETUBE',
+  installModalTitle: 'ติดตั้งแอป DICETUBE บนหน้าจอหลัก',
+  installModalSubtitle: 'เปิดดูวิดีโอ @dice.sonray ได้เร็วเหมือนแอป ไม่ต้องผ่าน App Store หรือ Google Play',
+  installIosStep1: '1. แตะปุ่มแชร์ (ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้น) ที่แถบด้านล่างหรือด้านบนของ Safari',
+  installIosStep2: '2. เลื่อนลงแล้วแตะ "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)',
+  installIosStep3: '3. แตะ "เพิ่ม" (Add) มุมขวาบนเพื่อสร้างไอคอน DICETUBE บนหน้าจอ iPhone',
+  installInAppBrowserHint: 'คุณกำลังเปิดผ่านเบราว์เซอร์ภายในแอป (เช่น LINE, IG หรือ Facebook) กรุณาแตะเมนู "..." แล้วเลือก "เปิดใน Safari" หรือ "เปิดใน Chrome" ก่อนติดตั้ง',
+  installAndroidFallback: 'ใน Chrome แตะเมนู ⋮ มุมขวาบน แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',
+  installDesktopFallback: 'คลิกไอคอนติดตั้ง (+) ที่แถบที่อยู่ด้านบนของเบราว์เซอร์ หรือเปิดเมนูเบราว์เซอร์แล้วเลือก "ติดตั้ง DICETUBE"',
+  installGotIt: 'เข้าใจแล้ว',
+  offlineBanner: 'คุณกำลังออฟไลน์ — แสดงเฉพาะส่วนที่แคชไว้ (วิดีโอต้องการอินเทอร์เน็ต)',
+  offlineTitle: 'คุณกำลังออฟไลน์อยู่',
+  offlineSubtitle: 'การเล่นวิดีโอและข้อมูลล่าสุดของ DICETUBE ต้องเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบสัญญาณแล้วลองใหม่อีกครั้ง',
+  offlineRetry: 'ลองเชื่อมต่อใหม่',
 
   loadingAppAria: 'กำลังโหลด DICETUBE',
   enteringApp: 'กำลังเข้าสู่ DICETUBE...',
@@ -814,6 +844,20 @@ const EN_STRINGS: UiStrings = {
   termsOfServiceNav: 'Terms of Service',
   termsShort: 'Terms',
   devNotice: 'This website is under continuous development. If any error occurs, please contact the developer promptly.',
+  installAppBtn: 'Install DICETUBE App',
+  installModalTitle: 'Install DICETUBE on Home Screen',
+  installModalSubtitle: 'Launch @dice.sonray videos fast like a native app without App Store or Google Play.',
+  installIosStep1: '1. Tap the Share button (square with upward arrow) in Safari.',
+  installIosStep2: '2. Scroll down and tap "Add to Home Screen".',
+  installIosStep3: '3. Tap "Add" at the top right to place DICETUBE on your Home Screen.',
+  installInAppBrowserHint: 'You are viewing inside an in-app browser (LINE, Instagram, Facebook, etc.). Open this page in Safari or Chrome first to install.',
+  installAndroidFallback: 'In Chrome, tap the ⋮ menu at the top right and choose "Install app" or "Add to Home screen".',
+  installDesktopFallback: 'Click the Install icon (+) in the browser address bar, or open the browser menu and select "Install DICETUBE".',
+  installGotIt: 'Got it',
+  offlineBanner: 'You are offline — showing cached interface (videos require an internet connection).',
+  offlineTitle: 'You are offline',
+  offlineSubtitle: 'Video playback and live archive updates require an internet connection. Check your connection and try again.',
+  offlineRetry: 'Reconnect',
 
   loadingAppAria: 'Loading DICETUBE',
   enteringApp: 'Entering DICETUBE...',
@@ -1047,6 +1091,20 @@ const ZH_STRINGS: UiStrings = {
   termsOfServiceNav: '服务条款 (ToS)',
   termsShort: '条款',
   devNotice: '本网站正在持续开发中，如遇到任何错误，请尽快联系开发者。',
+  installAppBtn: '安装 DICETUBE 应用',
+  installModalTitle: '将 DICETUBE 安装到主屏幕',
+  installModalSubtitle: '无需应用商店即可像原生应用一样快速打开观看 @dice.sonray 视频。',
+  installIosStep1: '1. 点击 Safari 底部或顶部的“分享”按钮（带向上箭头的方框）。',
+  installIosStep2: '2. 向下滑动并点击“添加到主屏幕”。',
+  installIosStep3: '3. 点击右上角“添加”，即可在主屏幕上生成 DICETUBE 图标。',
+  installInAppBrowserHint: '您当前正处于应用内浏览器中，请先点击菜单并在 Safari 或 Chrome 中打开后再安装。',
+  installAndroidFallback: '在 Chrome 右上角点击 ⋮ 菜单，选择“安装应用”或“添加到主屏幕”。',
+  installDesktopFallback: '请点击浏览器地址栏右侧的安装图标 (+)，或在菜单中选择“安装 DICETUBE”。',
+  installGotIt: '知道了',
+  offlineBanner: '您当前处于离线状态 — 仅显示已缓存界面（播放视频需要网络连接）。',
+  offlineTitle: '当前处于离线状态',
+  offlineSubtitle: '播放视频及加载最新内容需要网络连接，请检查网络后重试。',
+  offlineRetry: '重新连接',
 
   loadingAppAria: '正在加载 DICETUBE',
   enteringApp: '正在进入 DICETUBE...',
@@ -1279,6 +1337,20 @@ const JA_STRINGS: UiStrings = {
   termsOfServiceNav: '利用規約 (ToS)',
   termsShort: '利用規約',
   devNotice: '本ウェブサイトは継続的に開発中です。エラーが発生した場合は開発者までご連絡ください。',
+  installAppBtn: 'DICETUBE アプリをインストール',
+  installModalTitle: 'ホーム画面に DICETUBE を追加',
+  installModalSubtitle: 'ストア経由なしで @dice.sonray の動画をアプリのようにすぐ開けます。',
+  installIosStep1: '1. Safari の共有ボタン（上向き矢印のアイコン）をタップします。',
+  installIosStep2: '2. 下にスクロールして「ホーム画面に追加」をタップします。',
+  installIosStep3: '3. 右上の「追加」をタップするとホーム画面にアイコンが作成されます。',
+  installInAppBrowserHint: 'アプリ内ブラウザで開いています。インストールするには Safari または Chrome で開き直してください。',
+  installAndroidFallback: 'Chrome 右上の ⋮ メニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。',
+  installDesktopFallback: 'アドレスバーのインストールアイコン (+)、またはブラウザメニューの「DICETUBE をインストール」をクリックしてください。',
+  installGotIt: 'わかりました',
+  offlineBanner: 'オフラインです — キャッシュ済みの画面を表示しています（動画再生には通信が必要です）。',
+  offlineTitle: 'オフラインです',
+  offlineSubtitle: '動画の再生や最新データの取得にはインターネット接続が必要です。接続を確認して再試行してください。',
+  offlineRetry: '再接続する',
 
   loadingAppAria: 'DICETUBE を読み込み中',
   enteringApp: 'DICETUBE へようこそ...',
@@ -1511,6 +1583,20 @@ const KO_STRINGS: UiStrings = {
   termsOfServiceNav: '이용약관 (ToS)',
   termsShort: '약관',
   devNotice: '이 웹사이트는 지속적으로 개발 중입니다. 오류가 발생하면 즉시 개발자에게 문의해 주세요.',
+  installAppBtn: 'DICETUBE 앱 설치',
+  installModalTitle: '홈 화면에 DICETUBE 설치',
+  installModalSubtitle: '스토어 없이도 @dice.sonray 영상을 앱처럼 빠르게 실행할 수 있습니다.',
+  installIosStep1: '1. Safari 하단 또는 상단의 공유 버튼(위쪽 화살표 아이콘)을 탭하세요.',
+  installIosStep2: '2. 아래로 스크롤하여 "홈 화면에 추가"를 탭하세요.',
+  installIosStep3: '3. 오른쪽 상단의 "추가"를 탭하면 홈 화면에 DICETUBE 아이콘이 생성됩니다.',
+  installInAppBrowserHint: '인앱 브라우저에서 열려 있습니다. 설치하려면 먼저 Safari 또는 Chrome으로 열어 주세요.',
+  installAndroidFallback: 'Chrome 오른쪽 상단 ⋮ 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 선택하세요.',
+  installDesktopFallback: '주소창의 설치 아이콘(+)을 클릭하거나 브라우저 메뉴에서 "DICETUBE 설치"를 선택하세요.',
+  installGotIt: '확인',
+  offlineBanner: '오프라인 상태입니다 — 캐시된 화면만 표시됩니다(영상 재생은 인터넷 연결 필요).',
+  offlineTitle: '오프라인 상태입니다',
+  offlineSubtitle: '영상 재생 및 최신 아카이브를 불러오려면 인터넷 연결이 필요합니다. 연결을 확인한 후 다시 시도해 주세요.',
+  offlineRetry: '다시 연결',
 
   loadingAppAria: 'DICETUBE 불러오는 중',
   enteringApp: 'DICETUBE에 입장하는 중...',
@@ -1743,6 +1829,20 @@ const ID_STRINGS: UiStrings = {
   termsOfServiceNav: 'Ketentuan Layanan (ToS)',
   termsShort: 'Ketentuan',
   devNotice: 'Situs web ini sedang dalam pengembangan berkelanjutan. Jika terjadi kesalahan, harap segera hubungi pengembang.',
+  installAppBtn: 'Instal Aplikasi DICETUBE',
+  installModalTitle: 'Instal DICETUBE di Layar Utama',
+  installModalSubtitle: 'Buka video @dice.sonray cepat seperti aplikasi tanpa App Store atau Google Play.',
+  installIosStep1: '1. Ketuk tombol Bagikan (ikon kotak dengan panah ke atas) di Safari.',
+  installIosStep2: '2. Gulir ke bawah lalu ketuk "Tambahkan ke Layar Utama" (Add to Home Screen).',
+  installIosStep3: '3. Ketuk "Tambah" (Add) di pojok kanan atas untuk memasang ikon DICETUBE.',
+  installInAppBrowserHint: 'Anda membuka dari browser dalam aplikasi. Buka halaman ini di Safari atau Chrome terlebih dahulu untuk menginstal.',
+  installAndroidFallback: 'Di Chrome, ketuk menu ⋮ di pojok kanan atas lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".',
+  installDesktopFallback: 'Klik ikon Instal (+) di bilah alamat browser atau pilih "Instal DICETUBE" dari menu browser.',
+  installGotIt: 'Mengerti',
+  offlineBanner: 'Anda sedang offline — menampilkan tampilan cache (video memerlukan internet).',
+  offlineTitle: 'Anda sedang offline',
+  offlineSubtitle: 'Pemutaran video dan pembaruan terbaru memerlukan koneksi internet. Periksa koneksi Anda lalu coba lagi.',
+  offlineRetry: 'Sambungkan kembali',
 
   loadingAppAria: 'Memuat DICETUBE',
   enteringApp: 'Memasuki DICETUBE...',
@@ -1976,6 +2076,20 @@ const VI_STRINGS: UiStrings = {
   termsOfServiceNav: 'Điều khoản dịch vụ (ToS)',
   termsShort: 'Điều khoản',
   devNotice: 'Trang web đang được phát triển liên tục. Nếu xảy ra lỗi, vui lòng liên hệ ngay với nhà phát triển.',
+  installAppBtn: 'Cài đặt ứng dụng DICETUBE',
+  installModalTitle: 'Cài đặt DICETUBE lên Màn hình chính',
+  installModalSubtitle: 'Mở xem video @dice.sonray nhanh như ứng dụng mà không cần App Store hay Google Play.',
+  installIosStep1: '1. Nhấn nút Chia sẻ (biểu tượng ô vuông có mũi tên hướng lên) trên Safari.',
+  installIosStep2: '2. Cuộn xuống và nhấn "Thêm vào Màn hình chính" (Add to Home Screen).',
+  installIosStep3: '3. Nhấn "Thêm" (Add) ở góc trên bên phải để thêm biểu tượng DICETUBE.',
+  installInAppBrowserHint: 'Bạn đang mở trong trình duyệt tích hợp ứng dụng. Hãy mở bằng Safari hoặc Chrome trước khi cài đặt.',
+  installAndroidFallback: 'Trong Chrome, nhấn menu ⋮ ở góc trên bên phải và chọn "Cài đặt ứng dụng" hoặc "Thêm vào Màn hình chính".',
+  installDesktopFallback: 'Nhấp biểu tượng Cài đặt (+) trên thanh địa chỉ hoặc mở menu trình duyệt và chọn "Cài đặt DICETUBE".',
+  installGotIt: 'Đã hiểu',
+  offlineBanner: 'Bạn đang ngoại tuyến — đang hiển thị giao diện đã lưu đệm (xem video cần Internet).',
+  offlineTitle: 'Bạn đang ngoại tuyến',
+  offlineSubtitle: 'Phát video và cập nhật dữ liệu mới nhất cần kết nối Internet. Vui lòng kiểm tra mạng và thử lại.',
+  offlineRetry: 'Kết nối lại',
 
   loadingAppAria: 'Đang tải DICETUBE',
   enteringApp: 'Đang vào DICETUBE...',
@@ -2208,6 +2322,20 @@ const MS_STRINGS: UiStrings = {
   termsOfServiceNav: 'Syarat Perkhidmatan (ToS)',
   termsShort: 'Syarat',
   devNotice: 'Laman web ini sedang dibangunkan secara berterusan. Jika berlaku sebarang ralat, sila hubungi pembangun dengan segera.',
+  installAppBtn: 'Pasang Aplikasi DICETUBE',
+  installModalTitle: 'Pasang DICETUBE di Skrin Utama',
+  installModalSubtitle: 'Tonton video @dice.sonray dengan pantas seperti aplikasi tanpa App Store atau Google Play.',
+  installIosStep1: '1. Ketik butang Kongsi (ikon petak dengan anak panah ke atas) di Safari.',
+  installIosStep2: '2. Tatal ke bawah dan ketik "Tambah ke Skrin Utama" (Add to Home Screen).',
+  installIosStep3: '3. Ketik "Tambah" (Add) di bahagian atas kanan untuk menambah ikon DICETUBE.',
+  installInAppBrowserHint: 'Anda membuka dalam pelayar dalam aplikasi. Sila buka dalam Safari atau Chrome terlebih dahulu untuk memasang.',
+  installAndroidFallback: 'Dalam Chrome, ketik menu ⋮ di bahagian atas kanan dan pilih "Pasang aplikasi" atau "Tambah ke skrin utama".',
+  installDesktopFallback: 'Klik ikon Pasang (+) pada bar alamat atau pilih "Pasang DICETUBE" daripada menu pelayar.',
+  installGotIt: 'Faham',
+  offlineBanner: 'Anda sedang luar talian — memaparkan paparan cache (video memerlukan internet).',
+  offlineTitle: 'Anda sedang luar talian',
+  offlineSubtitle: 'Main balik video dan kemas kini terkini memerlukan sambungan internet. Semak sambungan anda dan cuba lagi.',
+  offlineRetry: 'Sambung semula',
 
   loadingAppAria: 'Memuatkan DICETUBE',
   enteringApp: 'Memasuki DICETUBE...',

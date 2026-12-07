@@ -1066,12 +1066,137 @@ async function startServer() {
   }, 25000);
   rssPollTimer.unref?.();
 
+  const escapeHtmlAttr = (val: string) =>
+    val
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const escapeHtmlText = (val: string) =>
+    val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const buildSeoHtml = (templateHtml: string, req: express.Request): string => {
+    const rawHost = req.get('host') || '';
+    const isLocalHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost);
+    const configuredUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    const baseUrl =
+      configuredUrl ||
+      (!rawHost || isLocalHost
+        ? 'https://dicetube.prizefordice.com'
+        : `${req.headers['x-forwarded-proto'] === 'http' ? 'http' : 'https'}://${rawHost}`);
+
+    let title = 'DICETUBE — คลังวิดีโอและผลงานทั้งหมดจากช่อง @dice.sonray';
+    let description =
+      'DICETUBE แหล่งรวมวิดีโอ MV เบื้องหลัง VLOG ไลฟ์สด และ Shorts ทั้งหมดของวง DICE (@dice.sonray) รับชมและค้นหาคลิปทั้งหมดได้ครบในที่เดียว';
+    let canonicalPath = '/';
+    let ogImage = `${baseUrl}/pwa-512x512.png`;
+    let noIndex = false;
+
+    const cleanPath = req.path.replace(/\/+$/, '') || '/';
+    const vParam = typeof req.query.v === 'string' ? req.query.v.trim() : '';
+
+    if (vParam) {
+      canonicalPath = `/?v=${encodeURIComponent(vParam)}`;
+      const cached = channelCache.get(`channelId:${DICE_CHANNEL_ID}`)?.payload;
+      const matched = cached?.videos.find(
+        (v) => v.youtubeVideoId === vParam || v.id === vParam || v.id === `yt-${vParam}`
+      );
+      if (matched) {
+        title = `${matched.title} — DICETUBE`;
+        description = matched.description?.trim()
+          ? matched.description.trim().slice(0, 155)
+          : `${matched.title} จากช่อง @dice.sonray บน DICETUBE`;
+        if (matched.thumbnailUrl) {
+          ogImage = matched.thumbnailUrl;
+        }
+      }
+    } else if (cleanPath === '/videos') {
+      canonicalPath = '/videos';
+      title = 'วิดีโอ — DICETUBE | @dice.sonray';
+      description = 'รวมคลิปวิดีโอ MV รายการ และคอนเทนต์ทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (cleanPath === '/shorts') {
+      canonicalPath = '/shorts';
+      title = 'Shorts — DICETUBE | @dice.sonray';
+      description = 'รวมคลิปสั้น YouTube Shorts และ Challenge ทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (cleanPath === '/live') {
+      canonicalPath = '/live';
+      title = 'ไลฟ์สด — DICETUBE | @dice.sonray';
+      description = 'รวมไลฟ์สดที่ผ่านมาทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (cleanPath === '/terms') {
+      canonicalPath = '/terms';
+      title = 'ข้อกำหนดการใช้งาน (ToS) — DICETUBE';
+      description = 'ข้อกำหนดการใช้งาน (Terms of Service) ของเว็บไซต์ DICETUBE สำหรับแฟนคลับ @dice.sonray';
+    } else if (cleanPath === '/history' || cleanPath === '/watch-later' || cleanPath === '/liked') {
+      canonicalPath = cleanPath;
+      noIndex = true;
+    }
+
+    const canonicalUrl = `${baseUrl}${canonicalPath}`;
+    let html = templateHtml;
+
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(title)}</title>`);
+    html = html.replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="description" content="${escapeHtmlAttr(description)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:title" content="${escapeHtmlAttr(title)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:description" content="${escapeHtmlAttr(description)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:title" content="${escapeHtmlAttr(title)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:description" content="${escapeHtmlAttr(description)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`
+    );
+
+    if (noIndex) {
+      html = html.replace('</head>', '  <meta name="robots" content="noindex, follow" />\n  </head>');
+    }
+
+    return html;
+  };
+
+  let cachedDistIndexTemplate: string | null = null;
+
   const serveBuiltFrontend = () => {
     app.use(
       express.static(distDir, {
         index: false,
         setHeaders: (res, filePath) => {
-          if (filePath.endsWith('.html')) {
+          const baseName = path.basename(filePath);
+          if (
+            filePath.endsWith('.html') ||
+            baseName === 'sw.js' ||
+            baseName === 'registerSW.js' ||
+            baseName === 'manifest.webmanifest' ||
+            baseName === 'robots.txt' ||
+            baseName === 'sitemap.xml' ||
+            /^workbox-.*\.js$/.test(baseName)
+          ) {
             res.setHeader('Cache-Control', 'no-cache');
           } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -1088,8 +1213,12 @@ async function startServer() {
         res.status(503).send('Application build not found. Run "npm run build" first.');
         return;
       }
+      if (!cachedDistIndexTemplate) {
+        cachedDistIndexTemplate = fs.readFileSync(distIndexPath, 'utf8');
+      }
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(distIndexPath);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(buildSeoHtml(cachedDistIndexTemplate, req));
     });
   };
 

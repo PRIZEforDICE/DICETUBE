@@ -25,6 +25,7 @@ import {
   ArrowUpDown,
   Check,
   Info,
+  WifiOff,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -42,6 +43,9 @@ import { TermsOfServiceView } from './components/TermsOfServiceView';
 import { FloatingDiceBackground } from './components/FloatingDiceBackground';
 import { SupabaseAuthModal } from './components/SupabaseAuthModal';
 import { IntroSplash } from './components/IntroSplash';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { rankVideosByQuery } from './utils/searchAlgorithm';
 import {
   formatNumberForLang,
@@ -78,7 +82,44 @@ const PAGE_BATCH_SIZE = 48;
 
 type SortMode = 'newest' | 'oldest' | 'popular';
 
+const VALID_URL_SECTIONS = new Set<NavSection>([
+  'home',
+  'videos',
+  'shorts',
+  'live',
+  'history',
+  'watch-later',
+  'liked',
+  'terms',
+]);
+
+function getSectionPath(section: NavSection): string {
+  return section === 'home' ? '/' : `/${section}`;
+}
+
+function readUrlRouteState(): { videoParam: string | null; section: NavSection } {
+  if (typeof window === 'undefined') {
+    return { videoParam: null, section: 'home' };
+  }
+  try {
+    const pathSegment = window.location.pathname.replace(/^\/+|\/+$/g, '') as NavSection;
+    const params = new URLSearchParams(window.location.search);
+    const videoParam = params.get('v') || params.get('video');
+    const secRaw = params.get('section') as NavSection | null;
+    const section = VALID_URL_SECTIONS.has(pathSegment)
+      ? pathSegment
+      : secRaw && VALID_URL_SECTIONS.has(secRaw)
+        ? secRaw
+        : 'home';
+    return { videoParam: videoParam ? videoParam.trim() : null, section };
+  } catch {
+    return { videoParam: null, section: 'home' };
+  }
+}
+
 export default function App() {
+  const isOnline = useOnlineStatus();
+  const initialRoute = useMemo(() => readUrlRouteState(), []);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<Language>(() => {
     try {
@@ -104,8 +145,9 @@ export default function App() {
   const [newVideoNotice, setNewVideoNotice] = useState<VideoItem | null>(null);
 
   const [showSplash, setShowSplash] = useState(true);
-  const [activeSection, setActiveSection] = useState<NavSection>('home');
+  const [activeSection, setActiveSection] = useState<NavSection>(initialRoute.section);
   const [watchingVideoId, setWatchingVideoId] = useState<string | null>(null);
+  const pendingDeepLinkRef = useRef<string | null>(initialRoute.videoParam);
   const [activeCategory, setActiveCategory] = useState<VideoCategory>('ทั้งหมด');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [searchQuery, setSearchQuery] = useState('');
@@ -422,6 +464,52 @@ export default function App() {
     fetchDiceChannel(true, false);
   }, [fetchDiceChannel]);
 
+  // Automatically re-sync channel catalog when connectivity returns after an offline error
+  const prevOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    const wasOffline = !prevOnlineRef.current;
+    prevOnlineRef.current = isOnline;
+    if (wasOffline && isOnline && (fetchError || videos.length === 0)) {
+      void fetchDiceChannel(videos.length === 0, false);
+    }
+  }, [isOnline, fetchError, videos.length, fetchDiceChannel]);
+
+  // Resolve initial or browser-history video deep link (?v=<id>) once catalog loads
+  useEffect(() => {
+    const target = pendingDeepLinkRef.current;
+    if (!target || videos.length === 0) return;
+    const matched = videos.find(
+      (v) => v.id === target || v.youtubeVideoId === target || v.id === `yt-${target}`
+    );
+    pendingDeepLinkRef.current = null;
+    if (matched) {
+      setWatchingVideoId(matched.id);
+    }
+  }, [videos]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const { videoParam, section } = readUrlRouteState();
+      if (videoParam) {
+        const matched = videos.find(
+          (v) => v.id === videoParam || v.youtubeVideoId === videoParam || v.id === `yt-${videoParam}`
+        );
+        if (matched) {
+          setWatchingVideoId(matched.id);
+          return;
+        }
+        pendingDeepLinkRef.current = videoParam;
+        return;
+      }
+      pendingDeepLinkRef.current = null;
+      setWatchingVideoId(null);
+      setActiveSection(section);
+      setTheaterMode(false);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [videos]);
+
   // Real-time Server-Sent Events stream for instant updates when @dice.sonray publishes a new video
   useEffect(() => {
     const streamUrl = `/api/youtube/stream?channelId=${encodeURIComponent(DICE_YOUTUBE_CHANNEL_ID)}`;
@@ -524,6 +612,62 @@ export default function App() {
     [videos, watchingVideoId]
   );
 
+  // Sync per-route <title>, <meta name="description">, OpenGraph, Twitter, and canonical URL for SEO
+  useEffect(() => {
+    const baseDescription =
+      'DICETUBE แหล่งรวมวิดีโอ MV เบื้องหลัง VLOG ไลฟ์สด และ Shorts ทั้งหมดของวง DICE (@dice.sonray) รับชมและค้นหาคลิปทั้งหมดได้ครบในที่เดียว';
+
+    let pageTitle = 'DICETUBE — คลังวิดีโอและผลงานทั้งหมดจากช่อง @dice.sonray';
+    let pageDescription = baseDescription;
+    let canonicalPath = getSectionPath(activeSection);
+
+    if (watchingVideo) {
+      pageTitle = `${watchingVideo.title} — DICETUBE`;
+      pageDescription = watchingVideo.description?.trim()
+        ? watchingVideo.description.trim().slice(0, 155)
+        : `${watchingVideo.title} จากช่อง @dice.sonray บน DICETUBE`;
+      canonicalPath = `/?v=${encodeURIComponent(watchingVideo.youtubeVideoId || watchingVideo.id)}`;
+    } else if (activeSection === 'videos') {
+      pageTitle = `${t.navVideos} — DICETUBE | @dice.sonray`;
+      pageDescription = 'รวมคลิปวิดีโอ MV รายการ และคอนเทนต์ทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (activeSection === 'shorts') {
+      pageTitle = `Shorts — DICETUBE | @dice.sonray`;
+      pageDescription = 'รวมคลิปสั้น YouTube Shorts และ Challenge ทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (activeSection === 'live') {
+      pageTitle = `${t.navLive} — DICETUBE | @dice.sonray`;
+      pageDescription = 'รวมไลฟ์สดที่ผ่านมาทั้งหมดของวง DICE (@dice.sonray) บน DICETUBE';
+    } else if (activeSection === 'history') {
+      pageTitle = `${t.navHistory} — DICETUBE`;
+    } else if (activeSection === 'watch-later') {
+      pageTitle = `${t.navWatchLater} — DICETUBE`;
+    } else if (activeSection === 'liked') {
+      pageTitle = `${t.navLiked} — DICETUBE`;
+    } else if (activeSection === 'terms') {
+      pageTitle = `${t.termsOfServiceNav} — DICETUBE`;
+      pageDescription = 'ข้อกำหนดการใช้งาน (Terms of Service) ของเว็บไซต์ DICETUBE สำหรับแฟนคลับ @dice.sonray';
+    }
+
+    document.title = pageTitle;
+
+    const canonicalUrl = `${window.location.origin}${canonicalPath}`;
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      const el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (el) el.setAttribute('content', content);
+    };
+
+    setMeta('name', 'description', pageDescription);
+    setMeta('property', 'og:title', pageTitle);
+    setMeta('property', 'og:description', pageDescription);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('name', 'twitter:title', pageTitle);
+    setMeta('name', 'twitter:description', pageDescription);
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', canonicalUrl);
+    }
+  }, [watchingVideo, activeSection, t.navVideos, t.navLive, t.navHistory, t.navWatchLater, t.navLiked, t.termsOfServiceNav]);
+
   const likedIds = useMemo(
     () => Object.keys(likeMap).filter((id) => likeMap[id] === 'liked'),
     [likeMap]
@@ -556,15 +700,29 @@ export default function App() {
     [authUser, dbBackend, libraryEntries]
   );
 
+  const syncBrowserUrl = useCallback((urlPath: string) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (current !== urlPath) {
+        window.history.pushState(null, '', urlPath);
+      }
+    } catch {
+      // Ignore history errors in restricted sandboxed contexts
+    }
+  }, []);
+
   const handleOpenVideo = useCallback(
     (video: VideoItem) => {
+      pendingDeepLinkRef.current = null;
       setWatchingVideoId(video.id);
       setNewVideoNotice(null);
       setHistoryIds((prev) => [video.id, ...prev.filter((id) => id !== video.id)]);
+      syncBrowserUrl(`/?v=${encodeURIComponent(video.youtubeVideoId || video.id)}`);
       window.scrollTo(0, 0);
       persistLibraryPatch(video.id, { watchedAtMs: Date.now() });
     },
-    [persistLibraryPatch]
+    [persistLibraryPatch, syncBrowserUrl]
   );
 
   const handleSplashFinish = useCallback(() => {
@@ -572,18 +730,22 @@ export default function App() {
   }, []);
 
   const handleGoHome = () => {
+    pendingDeepLinkRef.current = null;
     setWatchingVideoId(null);
     setActiveSection('home');
     setActiveCategory('ทั้งหมด');
     setSearchQuery('');
     setTheaterMode(false);
+    syncBrowserUrl('/');
     window.scrollTo(0, 0);
   };
 
   const handleSelectSection = (section: NavSection) => {
+    pendingDeepLinkRef.current = null;
     setWatchingVideoId(null);
     setActiveSection(section);
     setTheaterMode(false);
+    syncBrowserUrl(getSectionPath(section));
     window.scrollTo(0, 0);
   };
 
@@ -1056,15 +1218,18 @@ export default function App() {
                     </div>
                   </div>
 
-                  <a
-                    href={`https://www.youtube.com/channel/${DICE_YOUTUBE_CHANNEL_ID}?sub_confirmation=1`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-10 sm:h-9 w-full sm:w-auto px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <span>{t.subscribeOnYoutube}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                    <PWAInstallButton lang={lang} variant="pill" />
+                    <a
+                      href={`https://www.youtube.com/channel/${DICE_YOUTUBE_CHANNEL_ID}?sub_confirmation=1`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-10 sm:h-9 w-full sm:w-auto px-4 rounded-full bg-[#FF0033] hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>{t.subscribeOnYoutube}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
               )}
 
@@ -1257,6 +1422,26 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+                ) : !isOnline && videos.length === 0 ? (
+                  <div className="my-6 p-6 sm:p-8 rounded-2xl bg-white/65 dark:bg-white/[0.05] backdrop-blur-md border border-purple-200/60 dark:border-white/10 text-center max-w-lg mx-auto">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-3">
+                      <WifiOff className="w-6 h-6" />
+                    </div>
+                    <p className="text-base font-bold text-zinc-900 dark:text-white">
+                      {t.offlineTitle}
+                    </p>
+                    <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      {t.offlineSubtitle}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => fetchDiceChannel(true, true)}
+                      className="mt-5 px-5 py-2.5 rounded-full text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      <span>{t.offlineRetry}</span>
+                    </button>
+                  </div>
                 ) : displayedVideos.length === 0 && separatedShorts.length === 0 ? (
                   <div className="py-20 text-center">
                     <p className="text-base font-semibold text-zinc-800 dark:text-zinc-200">
@@ -1415,13 +1600,18 @@ export default function App() {
                       >
                         {t.backToWebsiteFull}
                       </a>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectSection('terms')}
+                      <a
+                        href="/terms"
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                            e.preventDefault();
+                            handleSelectSection('terms');
+                          }
+                        }}
                         className="hover:text-zinc-900 dark:hover:text-zinc-200 underline underline-offset-4 cursor-pointer"
                       >
                         {t.termsOfServiceFull}
-                      </button>
+                      </a>
                     </div>
                   </div>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-500">
@@ -1457,6 +1647,7 @@ export default function App() {
           </button>
         </div>
       )}
+      <OfflineIndicator lang={lang} />
       </div>
     </div>
   );

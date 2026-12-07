@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Channel, NavSection } from '../types/video';
 import { ChannelAvatar } from './ChannelAvatar';
+import { PWAInstallButton } from './PWAInstallButton';
 import { formatNumberForLang, getUiText, Language } from '../i18n/translations';
 
 interface SidebarProps {
@@ -45,6 +46,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   counts,
 }) => {
   const t = getUiText(lang);
+  const getSectionHref = (section: NavSection) => (section === 'home' ? '/' : `/${section}`);
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    section: NavSection,
+    closeMobile = false
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onSelectSection(section);
+    if (closeMobile) onCloseMobile();
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -136,13 +151,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {primaryNav.map((item) => {
           const active = activeSection === item.id;
           return (
-            <button
+            <a
               key={item.id}
-              type="button"
-              onClick={() => {
-                onSelectSection(item.id);
-                if (isMobile) onCloseMobile();
-              }}
+              href={getSectionHref(item.id)}
+              onClick={(e) => handleNavClick(e, item.id, isMobile)}
               className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
@@ -158,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {formatNumberForLang(item.count, lang)}
                 </span>
               )}
-            </button>
+            </a>
           );
         })}
       </div>
@@ -173,13 +185,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {libraryNav.map((item) => {
           const active = activeSection === item.id;
           return (
-            <button
+            <a
               key={item.id}
-              type="button"
-              onClick={() => {
-                onSelectSection(item.id);
-                if (isMobile) onCloseMobile();
-              }}
+              href={getSectionHref(item.id)}
+              onClick={(e) => handleNavClick(e, item.id, isMobile)}
               className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
@@ -195,7 +204,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {item.count}
                 </span>
               )}
-            </button>
+            </a>
           );
         })}
       </div>
@@ -230,6 +239,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
+
+        <PWAInstallButton
+          lang={lang}
+          variant="sidebar"
+          onAfterAction={isMobile ? onCloseMobile : undefined}
+        />
       </div>
 
       <div className="mt-auto pt-4 space-y-1">
@@ -245,12 +260,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="truncate">{t.backToMainWebsite}</span>
           </span>
         </a>
-        <button
-          type="button"
-          onClick={() => {
-            onSelectSection('terms');
-            if (isMobile) onCloseMobile();
-          }}
+        <a
+          href="/terms"
+          onClick={(e) => handleNavClick(e, 'terms', isMobile)}
           className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
             activeSection === 'terms'
               ? 'bg-zinc-100 dark:bg-zinc-800/90 font-semibold text-zinc-900 dark:text-white'
@@ -259,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <FileText className="w-4 h-4 shrink-0" />
           <span className="truncate">{t.termsOfServiceNav}</span>
-        </button>
+        </a>
         <p className="px-3 pt-2 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500">
           Copyright © 2026 dicetube.prizefordice.com. All Rights Reserved.
         </p>
@@ -288,10 +300,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {[...primaryNav, libraryNav[0], libraryNav[1]].map((item) => {
               const active = activeSection === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => onSelectSection(item.id)}
+                  href={getSectionHref(item.id)}
+                  onClick={(e) => handleNavClick(e, item.id)}
                   className={`w-16 py-3.5 rounded-xl flex flex-col items-center justify-center gap-1.5 text-[10px] transition-colors cursor-pointer ${
                     active
                       ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white'
@@ -300,12 +312,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   {item.icon}
                   <span className="truncate max-w-full px-1">{item.label}</span>
-                </button>
+                </a>
               );
             })}
-            <button
-              type="button"
-              onClick={() => onSelectSection('terms')}
+            <a
+              href="/terms"
+              onClick={(e) => handleNavClick(e, 'terms')}
               className={`mt-auto w-16 py-3 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] transition-colors cursor-pointer ${
                 activeSection === 'terms'
                   ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white'
@@ -314,7 +326,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <FileText className="w-4 h-4" />
               <span>{t.termsShort}</span>
-            </button>
+            </a>
           </div>
         ) : (
           renderExpandedContent(false)
@@ -344,10 +356,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {mobileBottomNavItems.map((item) => {
             const active = activeSection === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => onSelectSection(item.id)}
+                href={getSectionHref(item.id)}
+                onClick={(e) => handleNavClick(e, item.id)}
                 className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 text-[10px] leading-none transition-colors cursor-pointer ${
                   active
                     ? 'text-[#FF0033] dark:text-[#FF4E45] font-semibold'
@@ -356,7 +368,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 {item.icon}
                 <span className="truncate max-w-full">{item.label}</span>
-              </button>
+              </a>
             );
           })}
         </div>
