@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import http from 'http';
 import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -1222,11 +1223,16 @@ async function startServer() {
     });
   };
 
+  const server = http.createServer(app);
+
   if (!isProduction) {
     try {
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          hmr: process.env.DISABLE_HMR === 'true' ? false : { server },
+        },
         appType: 'spa',
       });
       app.use(vite.middlewares);
@@ -1242,7 +1248,7 @@ async function startServer() {
     serveBuiltFrontend();
   }
 
-  const server = app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`DICETUBE server listening on ${PORT} (${isProduction ? 'production' : 'development'})`);
   });
 
